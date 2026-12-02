@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { describe, it, expect } from 'vitest';
+import 'fake-indexeddb/auto';
 
 describe('App', () => {
   it('renders_kid_home_placeholder', () => {
@@ -13,12 +14,15 @@ describe('App', () => {
     expect(screen.getByText('开始')).toBeInTheDocument();
   });
 
-  it('renders_parent_login_placeholder', () => {
+  it('renders_parent_login_placeholder', async () => {
     render(
       <MemoryRouter initialEntries={['/parent']}>
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByPlaceholderText('PIN')).toBeInTheDocument();
+    // PinGate component shows "设置密码" or "输入密码" after loading
+    await waitFor(() => {
+      expect(screen.getByText(/密码/i)).toBeInTheDocument();
+    });
   });
 });

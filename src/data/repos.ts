@@ -159,3 +159,59 @@ export async function getMeta(db: StudyBuddyDB, key: string): Promise<string | u
   const entry = await db.meta.get(key);
   return entry?.value;
 }
+
+/**
+ * Soft-delete a task. Sets deleted=true and updates updatedAt timestamp.
+ */
+export async function softDeleteTask(db: StudyBuddyDB, id: string): Promise<void> {
+  const now = new Date().toISOString();
+  await db.tasks.update(id, {
+    deleted: true,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Uncomplete a task (toggle done back to false).
+ */
+export async function uncompleteTask(db: StudyBuddyDB, id: string): Promise<void> {
+  const task = await db.tasks.get(id);
+  if (!task) return;
+  if (!task.done) return;
+
+  const now = new Date().toISOString();
+  await db.tasks.update(id, {
+    done: false,
+    doneAt: undefined,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Update the order of a task.
+ */
+export async function updateTaskOrder(
+  db: StudyBuddyDB,
+  id: string,
+  order: number
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db.tasks.update(id, {
+    order,
+    updatedAt: now,
+  });
+}
+
+/**
+ * List all non-deleted pieces.
+ */
+export async function listPieces(db: StudyBuddyDB): Promise<Piece[]> {
+  return db.pieces.filter(p => !p.deleted).toArray();
+}
+
+/**
+ * List all non-deleted word lists.
+ */
+export async function listWordLists(db: StudyBuddyDB): Promise<WordList[]> {
+  return db.wordLists.filter(w => !w.deleted).toArray();
+}

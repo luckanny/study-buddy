@@ -1,7 +1,10 @@
+import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PinGate } from './PinGate';
+import { StudyBuddyDB } from '../data/db';
+import { setMeta } from '../data/repos';
 
 // Mock speech synthesis
 vi.mock('../speech/speak', () => ({
@@ -9,26 +12,26 @@ vi.mock('../speech/speak', () => ({
   stopSpeak: vi.fn(),
 }));
 
+let db: StudyBuddyDB;
+
 describe('PinGate', () => {
   const mockOnAuth = vi.fn();
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    db = new StudyBuddyDB('test-pingate-db-' + Math.random().toString(36).substring(7));
+    await db.open();
     mockOnAuth.mockClear();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('first_visit_asks_set_pin_then_locks', async () => {
     // No PIN stored yet - should show set PIN screen
-    render(<PinGate onAuth={mockOnAuth} />);
+    render(<PinGate db={db} onAuth={mockOnAuth} />);
 
     await waitFor(() => {
       expect(screen.getByText(/设置密码/i)).toBeInTheDocument();
     });
 
-    // Enter 6 digits using numeric keypad
-    const buttons = screen.getAllByRole('button');
-    const digitButtons = buttons.filter(b => /^\d$/.test(b.textContent || ''));
-    
     // Enter PIN: 123456
     await userEvent.click(screen.getByRole('button', { name: '1' }));
     await userEvent.click(screen.getByRole('button', { name: '2' }));
@@ -55,15 +58,16 @@ describe('PinGate', () => {
       expect(mockOnAuth).toHaveBeenCalled();
     });
 
-    // PIN should be stored in localStorage
-    expect(localStorage.getItem('pin')).toBe('123456');
+    // PIN should be stored in meta.pin
+    const storedPin = await db.meta.get('pin');
+    expect(storedPin?.value).toBe('123456');
   });
 
   it('subsequent_visit_verifies_pin', async () => {
-    // Pre-set PIN
-    localStorage.setItem('pin', '654321');
+    // Pre-set PIN in meta
+    await setMeta(db, 'pin', '654321');
 
-    render(<PinGate onAuth={mockOnAuth} />);
+    render(<PinGate db={db} onAuth={mockOnAuth} />);
 
     await waitFor(() => {
       expect(screen.getByText(/输入密码/i)).toBeInTheDocument();
@@ -83,9 +87,9 @@ describe('PinGate', () => {
   });
 
   it('wrong_pin_is_rejected', async () => {
-    localStorage.setItem('pin', '111111');
+    await setMeta(db, 'pin', '111111');
 
-    render(<PinGate onAuth={mockOnAuth} />);
+    render(<PinGate db={db} onAuth={mockOnAuth} />);
 
     await waitFor(() => {
       expect(screen.getByText(/输入密码/i)).toBeInTheDocument();
@@ -107,7 +111,7 @@ describe('PinGate', () => {
   });
 
   it('shows_numeric_keypad_not_text_input', async () => {
-    render(<PinGate onAuth={mockOnAuth} />);
+    render(<PinGate db={db} onAuth={mockOnAuth} />);
 
     await waitFor(() => {
       // Should have digit buttons 0-9
@@ -121,7 +125,7 @@ describe('PinGate', () => {
   });
 
   it('has_backspace_button_to_delete_digits', async () => {
-    render(<PinGate onAuth={mockOnAuth} />);
+    render(<PinGate db={db} onAuth={mockOnAuth} />);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /删除/i })).toBeInTheDocument();

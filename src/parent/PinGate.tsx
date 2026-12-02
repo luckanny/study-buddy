@@ -1,29 +1,41 @@
 import { useState, useEffect } from 'react';
+import type { StudyBuddyDB } from '../data/db';
+import { getMeta, setMeta } from '../data/repos';
 import { useSpeak } from '../speech/useSpeak';
 
 interface PinGateProps {
+  db: StudyBuddyDB;
   onAuth: () => void;
 }
 
-type PinMode = 'set' | 'confirm' | 'verify';
+type PinMode = 'loading' | 'set' | 'confirm' | 'verify';
 
-export function PinGate({ onAuth }: PinGateProps) {
-  const [mode, setMode] = useState<PinMode>('set');
+export function PinGate({ db, onAuth }: PinGateProps) {
+  const [mode, setMode] = useState<PinMode>('loading');
   const [pin, setPin] = useState('');
   const [firstPin, setFirstPin] = useState('');
   const [error, setError] = useState('');
   const { speak } = useSpeak();
 
   useEffect(() => {
-    const storedPin = localStorage.getItem('pin');
-    if (storedPin) {
-      setMode('verify');
-    } else {
-      setMode('set');
+    // Check sessionStorage first (session memory)
+    const sessionAuth = sessionStorage.getItem('pin-auth');
+    if (sessionAuth === 'true') {
+      onAuth();
+      return;
     }
-  }, []);
 
-  const handleDigit = (digit: string) => {
+    // Check meta.pin in database
+    getMeta(db, 'pin').then(storedPin => {
+      if (storedPin) {
+        setMode('verify');
+      } else {
+        setMode('set');
+      }
+    });
+  }, [db, onAuth]);
+
+  const handleDigit = async (digit: string) => {
     setError('');
     const newPin = pin + digit;
     setPin(newPin);
@@ -35,7 +47,8 @@ export function PinGate({ onAuth }: PinGateProps) {
         setPin('');
       } else if (mode === 'confirm') {
         if (newPin === firstPin) {
-          localStorage.setItem('pin', newPin);
+          await setMeta(db, 'pin', newPin);
+          sessionStorage.setItem('pin-auth', 'true');
           speak('设置成功');
           onAuth();
         } else {
@@ -45,8 +58,9 @@ export function PinGate({ onAuth }: PinGateProps) {
           setFirstPin('');
         }
       } else if (mode === 'verify') {
-        const storedPin = localStorage.getItem('pin');
+        const storedPin = await getMeta(db, 'pin');
         if (newPin === storedPin) {
+          sessionStorage.setItem('pin-auth', 'true');
           speak('验证成功');
           onAuth();
         } else {
@@ -63,10 +77,19 @@ export function PinGate({ onAuth }: PinGateProps) {
   };
 
   const getTitle = () => {
+    if (mode === 'loading') return '加载中...';
     if (mode === 'set') return '设置密码';
     if (mode === 'confirm') return '确认密码';
     return '输入密码';
   };
+
+  if (mode === 'loading') {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center' }}>
+        <h1>{getTitle()}</h1>
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: '2rem', maxWidth: '400px', margin: '0 auto' }}>
