@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { StudyBuddyDB } from '../data/db';
 import type { Piece, Task } from '../data/types';
 import { markSentence, recordSession } from '../data/repos';
 import { useSpeak } from '../speech/useSpeak';
+import { useSpeechRecognition } from '../speech/useSpeechRecognition';
 import { createReciteFlow } from './reciteFlow';
 
 interface RecitePageProps {
@@ -21,6 +22,84 @@ export default function RecitePage({ db, task, piece, onComplete }: RecitePagePr
   const [positionInRound, setPositionInRound] = useState(0);
   const [round, setRound] = useState(1);
   const { speak } = useSpeak();
+
+  // Voice command handlers
+  const handleStartVoice = useCallback(async () => {
+    await speak('');
+    setStarted(true);
+  }, [speak]);
+
+  const handleKnowVoice = useCallback(async () => {
+    if (!started || positionInRound >= activeIndices.length) return;
+    
+    const sentenceIdx = activeIndices[positionInRound];
+    await speak('太棒了！');
+    flow.know(sentenceIdx);
+    await markSentence(db, piece.id, sentenceIdx, 'known');
+
+    const newActive = activeIndices.filter(i => i !== sentenceIdx);
+    setActiveIndices(newActive);
+
+    if (newActive.length === 0) {
+      if (round >= 3) {
+        await speak('全部记住啦！');
+        const session = {
+          id: crypto.randomUUID(),
+          date: new Date().toLocaleDateString('sv'),
+          kind: 'recite' as const,
+          taskId: task.id,
+          refId: piece.id,
+          detail: { rounds: round },
+          startedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          deleted: false,
+        };
+        await recordSession(db, session);
+        if (onComplete) onComplete();
+      } else {
+        await speak('下一轮！');
+        setActiveIndices(piece.sentences.map((_, i) => i));
+        setPositionInRound(0);
+        setRound(round + 1);
+      }
+    } else {
+      setPositionInRound(0);
+    }
+  }, [started, positionInRound, activeIndices, flow, db, piece.id, piece.sentences, round, task.id, speak, onComplete]);
+
+  const handleDontKnowVoice = useCallback(async () => {
+    if (!started || positionInRound >= activeIndices.length) return;
+    
+    await speak('没关系，再试试');
+    setPositionInRound(positionInRound + 1);
+  }, [started, positionInRound, activeIndices.length, speak]);
+
+  const handleCompleteVoice = useCallback(async () => {
+    await speak('完成');
+    if (onComplete) onComplete();
+  }, [speak, onComplete]);
+
+  // Speech recognition setup
+  const { isListening, startListening, supported } = useSpeechRecognition({
+    commands: {
+      '开始': handleStartVoice,
+      '会了': handleKnowVoice,
+      '知道': handleKnowVoice,
+      '记住': handleKnowVoice,
+      '不会': handleDontKnowVoice,
+      '不知道': handleDontKnowVoice,
+      '下一个': handleDontKnowVoice,
+      '完成': handleCompleteVoice,
+    },
+    language: 'zh-CN',
+  });
+
+  // Auto-start listening when component mounts
+  useEffect(() => {
+    if (supported) {
+      startListening();
+    }
+  }, [supported, startListening]);
 
   // Speak the current sentence when it changes (only after started)
   useEffect(() => {
