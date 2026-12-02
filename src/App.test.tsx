@@ -5,13 +5,16 @@ import { describe, it, expect } from 'vitest';
 import 'fake-indexeddb/auto';
 
 describe('App', () => {
-  it('renders_kid_home_placeholder', () => {
+  it('renders_kid_home_placeholder', async () => {
     render(
       <MemoryRouter initialEntries={['/kid']}>
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByText('开始')).toBeInTheDocument();
+    // KidHome now renders PlanPage instead of placeholder
+    await waitFor(() => {
+      expect(screen.getByText('今天的计划')).toBeInTheDocument();
+    });
   });
 
   it('renders_parent_login_placeholder', async () => {

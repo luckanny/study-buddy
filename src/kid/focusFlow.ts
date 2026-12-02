@@ -70,7 +70,11 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
     if (remainingMs <= 0) {
       if (state === 'focus') {
         // Focus complete, transition to rest
-        speak('休息时间到！小鱼要喝水啦');
+        // Note: speak() called from setInterval may not work on iOS Safari
+        // This is a known limitation - mid-session speech may be silenced
+        speak('休息时间到！小鱼要喝水啦').catch(() => {
+          // Silently fail on iOS gesture restriction
+        });
         state = 'rest';
         remainingMs = restMin * 60 * 1000;
       } else if (state === 'rest') {
@@ -82,7 +86,9 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
           const nextTask = getCurrentTask();
           if (nextTask) {
             // More tasks, go back to focus
-            speak('休息好啦，回去继续！');
+            speak('休息好啦，回去继续！').catch(() => {
+              // Silently fail on iOS gesture restriction
+            });
             state = 'focus';
             remainingMs = focusMin * 60 * 1000;
           } else {
@@ -92,7 +98,9 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
           }
         } else {
           // Task not done, resume same task
-          speak('休息好啦，回去继续！');
+          speak('休息好啦，回去继续！').catch(() => {
+            // Silently fail on iOS gesture restriction
+          });
           state = 'focus';
           remainingMs = focusMin * 60 * 1000;
         }

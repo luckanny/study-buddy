@@ -5,6 +5,7 @@ import { listTasksByDate, completeTask, setMeta, getMeta } from '../data/repos';
 import { useSpeak } from '../speech/useSpeak';
 import { carryOverUndoneTasks } from './todayPlan';
 import TaskBlock from './TaskBlock';
+import { FocusTimer } from './FocusTimer';
 
 interface PlanPageProps {
   db: StudyBuddyDB;
@@ -14,6 +15,7 @@ interface PlanPageProps {
 export default function PlanPage({ db, today }: PlanPageProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [stars, setStars] = useState(0);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -58,7 +60,18 @@ export default function PlanPage({ db, today }: PlanPageProps) {
   const handleTaskClick = async (task: Task) => {
     // Speak the task title when tapped
     await speak(task.title);
+    // Select task to show FocusTimer
+    setSelectedTask(task);
   };
+
+  const handleFocusComplete = () => {
+    setSelectedTask(null);
+  };
+
+  // Show FocusTimer if a task is selected
+  if (selectedTask) {
+    return <FocusTimer tasks={[selectedTask]} onComplete={handleFocusComplete} />;
+  }
 
   return (
     <div style={{ padding: '2rem' }}>

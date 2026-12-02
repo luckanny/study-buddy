@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { StudyBuddyDB } from '../data/db';
 import type { ReviewSuggestion } from '../data/review';
 import { getReviewSuggestions, addSuggestionToPlan } from '../data/review';
+import { useSpeak } from '../speech/useSpeak';
 
 interface ReviewSuggestionsProps {
   db: StudyBuddyDB;
@@ -11,6 +12,7 @@ interface ReviewSuggestionsProps {
 export function ReviewSuggestions({ db, currentDate }: ReviewSuggestionsProps) {
   const [suggestions, setSuggestions] = useState<ReviewSuggestion[]>([]);
   const [loading, setLoading] = useState(true);
+  const { speak } = useSpeak();
 
   useEffect(() => {
     loadSuggestions();
@@ -24,9 +26,28 @@ export function ReviewSuggestions({ db, currentDate }: ReviewSuggestionsProps) {
   };
 
   const handleAddToPlan = async (suggestion: ReviewSuggestion) => {
-    await addSuggestionToPlan(db, suggestion, currentDate);
-    // Remove from the list after adding
-    setSuggestions(prev => prev.filter(s => s !== suggestion));
+    try {
+      // Speak feedback (non-blocking, may fail in test environments)
+      speak('加入计划').catch(() => {
+        // Ignore speech synthesis errors
+      });
+      
+      await addSuggestionToPlan(db, suggestion, currentDate);
+      
+      // Remove from the list after adding
+      setSuggestions(prev => prev.filter(s => s !== suggestion));
+      
+      // Speak success (non-blocking)
+      speak('已加入计划').catch(() => {
+        // Ignore speech synthesis errors
+      });
+    } catch (error) {
+      // Speak error feedback (non-blocking)
+      speak('添加失败，请重试').catch(() => {
+        // Ignore speech synthesis errors
+      });
+      console.error('Failed to add suggestion:', error);
+    }
   };
 
   const formatSentenceIndices = (idxs: number[]): string => {

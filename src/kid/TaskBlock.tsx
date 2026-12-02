@@ -1,4 +1,5 @@
 import type { Task, TaskType } from '../data/types';
+import { useSpeak } from '../speech/useSpeak';
 
 interface TaskBlockProps {
   task: Task;
@@ -19,13 +20,15 @@ function getIcon(type: TaskType): string {
 
 export default function TaskBlock({ task, onDone, onClick }: TaskBlockProps) {
   const icon = getIcon(task.type);
+  const { speak } = useSpeak();
 
   const handleBlockClick = () => {
     onClick(task);
   };
 
-  const handleDoneClick = (e: React.MouseEvent) => {
+  const handleDoneClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    await speak('完成');
     onDone(task.id);
   };
 
@@ -57,6 +60,7 @@ export default function TaskBlock({ task, onDone, onClick }: TaskBlockProps) {
       {!task.done && (
         <button
           onClick={handleDoneClick}
+          aria-label="完成"
           style={{
             marginTop: '1rem',
             padding: '0.5rem 1rem',

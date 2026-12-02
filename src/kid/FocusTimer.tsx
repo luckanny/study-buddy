@@ -33,6 +33,9 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
 
   // Handle start button click - primes speech synthesis (iOS requirement)
   const handleStart = async () => {
+    // Speak feedback
+    await speak('开始专注');
+    
     // Create flow
     const flow = createFocusFlow({
       focusMin: 20,
@@ -114,6 +117,7 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
         <div style={{ fontSize: '4rem', marginBottom: '2rem' }}>🐟</div>
         <button
           onClick={handleStart}
+          aria-label="开始专注"
           style={{
             fontSize: '1.5rem',
             padding: '1rem 2rem',

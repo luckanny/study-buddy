@@ -29,7 +29,7 @@ function getYesterday(today: string): string {
 
 /**
  * Carry over yesterday's undone tasks to today.
- * Prevents duplicates by checking Task.carriedFrom field.
+ * Prevents duplicates by checking Task.carriedFrom field and original task ID.
  * Returns the list of newly carried-over tasks.
  */
 export async function carryOverUndoneTasks(db: StudyBuddyDB, today: string): Promise<Task[]> {
@@ -45,17 +45,19 @@ export async function carryOverUndoneTasks(db: StudyBuddyDB, today: string): Pro
   const todayTasks = await listTasksByDate(db, today);
 
   // Check which tasks have already been carried over
-  const alreadyCarriedIds = new Set(
+  // Use composite key: type-refId-title to handle tasks with same title
+  const alreadyCarriedKeys = new Set(
     todayTasks
       .filter(t => t.carriedFrom === yesterday)
-      .map(t => t.title) // Use title as identifier since IDs change
+      .map(t => `${t.type}-${t.refId || ''}-${t.title}`)
   );
 
   // Carry over tasks that haven't been carried yet
   const carriedTasks: Task[] = [];
   for (const task of undoneTasks) {
-    // Skip if already carried over (by title match)
-    if (alreadyCarriedIds.has(task.title)) {
+    // Skip if already carried over (by composite key match)
+    const taskKey = `${task.type}-${task.refId || ''}-${task.title}`;
+    if (alreadyCarriedKeys.has(taskKey)) {
       continue;
     }
 

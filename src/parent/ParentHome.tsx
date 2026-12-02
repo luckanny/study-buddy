@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { StudyBuddyDB } from '../data/db';
 import { PlanEditor } from './PlanEditor';
 import { DailyReport } from './DailyReport';
+import { ReviewSuggestions } from './ReviewSuggestions';
 import { useSpeak } from '../speech/useSpeak';
 
 interface ParentHomeProps {
@@ -9,8 +10,8 @@ interface ParentHomeProps {
 }
 
 export function ParentHome({ db }: ParentHomeProps) {
-  const [currentView, setCurrentView] = useState<'plan' | 'report'>('plan');
-  const today = new Date().toISOString().split('T')[0];
+  const [currentView, setCurrentView] = useState<'plan' | 'report' | 'review'>('plan');
+  const today = new Date().toLocaleDateString('sv');
   const { speak } = useSpeak();
 
   return (
@@ -52,12 +53,32 @@ export function ParentHome({ db }: ParentHomeProps) {
         >
           学习报告
         </button>
+        <button
+          onClick={() => {
+            speak('回炉建议');
+            setCurrentView('review');
+          }}
+          aria-label="回炉建议"
+          style={{
+            padding: '10px 20px',
+            fontSize: '16px',
+            backgroundColor: currentView === 'review' ? '#2196f3' : '#e0e0e0',
+            color: currentView === 'review' ? 'white' : 'black',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: 'pointer',
+          }}
+        >
+          回炉建议
+        </button>
       </div>
 
       {currentView === 'plan' ? (
         <PlanEditor db={db} />
-      ) : (
+      ) : currentView === 'report' ? (
         <DailyReport db={db} date={today} />
+      ) : (
+        <ReviewSuggestions db={db} currentDate={today} />
       )}
     </div>
   );

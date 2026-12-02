@@ -133,7 +133,13 @@ describe('ReviewSuggestions', () => {
     const addButton = screen.getByRole('button', { name: /加入计划/i });
     await userEvent.click(addButton);
 
-    // Verify task was created
+    // Wait for async task creation to complete
+    await waitFor(() => {
+      return db.tasks.where('date').equals('2026-12-02').toArray().then(tasks => {
+        expect(tasks).toHaveLength(1);
+      });
+    }, { timeout: 3000 });
+
     const tasks = await db.tasks.where('date').equals('2026-12-02').toArray();
     expect(tasks).toHaveLength(1);
     expect(tasks[0].type).toBe('recite');

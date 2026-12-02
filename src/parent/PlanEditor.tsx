@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { listTasksByDate, addTask, softDeleteTask, completeTask, uncompleteTask, updateTaskOrder, listPieces, listWordLists } from '../data/repos';
+import { listTasksByDate, addTask, softDeleteTask, completeTask, uncompleteTask, updateTaskOrder, listPieces, listWordLists, upsertPiece, upsertWordList } from '../data/repos';
 import type { StudyBuddyDB } from '../data/db';
 import type { Task, TaskType, Piece, WordList } from '../data/types';
 import { useSpeak } from '../speech/useSpeak';
+import { PieceEditor } from './PieceEditor';
+import { WordListEditor } from './WordListEditor';
 
 interface PlanEditorProps {
   db: StudyBuddyDB;
@@ -10,12 +12,14 @@ interface PlanEditorProps {
 }
 
 export function PlanEditor({ db, initialDate }: PlanEditorProps) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toLocaleDateString('sv');
   const [selectedDate, setSelectedDate] = useState(initialDate || today);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [wordLists, setWordLists] = useState<WordList[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showPieceEditor, setShowPieceEditor] = useState(false);
+  const [showWordListEditor, setShowWordListEditor] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskType, setNewTaskType] = useState<TaskType>('recite');
   const [newTaskRefId, setNewTaskRefId] = useState<string>('');
@@ -118,9 +122,103 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
     }
   }
 
+  async function handleSavePiece(pieceData: Omit<Piece, 'id' | 'updatedAt' | 'deleted'>) {
+    const now = new Date().toISOString();
+    const piece: Piece = {
+      id: crypto.randomUUID(),
+      ...pieceData,
+      updatedAt: now,
+      deleted: false,
+    };
+    await upsertPiece(db, piece);
+    speak('课文已保存');
+    setShowPieceEditor(false);
+    await loadContentLibrary();
+  }
+
+  async function handleSaveWordList(wordListData: Omit<WordList, 'id' | 'updatedAt' | 'deleted'>) {
+    const now = new Date().toISOString();
+    const wordList: WordList = {
+      id: crypto.randomUUID(),
+      ...wordListData,
+      updatedAt: now,
+      deleted: false,
+    };
+    await upsertWordList(db, wordList);
+    speak('词表已保存');
+    setShowWordListEditor(false);
+    await loadContentLibrary();
+  }
+
   return (
     <div style={{ padding: '20px' }}>
       <h1 style={{ marginBottom: '20px' }}>计划编辑</h1>
+
+      {showPieceEditor && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          zIndex: 1000,
+          overflow: 'auto',
+        }}>
+          <button
+            onClick={() => setShowPieceEditor(false)}
+            aria-label="关闭"
+            style={{
+              position: 'fixed',
+              top: '10px',
+              right: '10px',
+              padding: '10px 20px',
+              backgroundColor: '#f44336',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              zIndex: 1001,
+            }}
+          >
+            关闭
+          </button>
+          <PieceEditor onSave={handleSavePiece} />
+        </div>
+      )}
+
+      {showWordListEditor && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          zIndex: 1000,
+          overflow: 'auto',
+        }}>
+          <button
+            onClick={() => setShowWordListEditor(false)}
+            aria-label="关闭"
+            style={{
+              position: 'fixed',
+              top: '10px',
+              right: '10px',
+              padding: '10px 20px',
+              backgroundColor: '#f44336',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              zIndex: 1001,
+            }}
+          >
+            关闭
+          </button>
+          <WordListEditor onSave={handleSaveWordList} />
+        </div>
+      )}
 
       <div style={{ marginBottom: '20px' }}>
         <label htmlFor="date-picker" style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
@@ -140,7 +238,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
         />
       </div>
 
-      <div style={{ marginBottom: '20px' }}>
+      <div style={{ marginBottom: '20px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
         <button
           onClick={() => {
             speak('添加任务');
@@ -158,6 +256,42 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
           }}
         >
           {showAddForm ? '取消' : '添加任务'}
+        </button>
+        <button
+          onClick={() => {
+            speak('添加课文');
+            setShowPieceEditor(true);
+          }}
+          aria-label="添加课文"
+          style={{
+            padding: '10px 20px',
+            fontSize: '16px',
+            backgroundColor: '#9c27b0',
+            color: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: 'pointer',
+          }}
+        >
+          添加课文
+        </button>
+        <button
+          onClick={() => {
+            speak('添加词表');
+            setShowWordListEditor(true);
+          }}
+          aria-label="添加词表"
+          style={{
+            padding: '10px 20px',
+            fontSize: '16px',
+            backgroundColor: '#ff5722',
+            color: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: 'pointer',
+          }}
+        >
+          添加词表
         </button>
       </div>
 

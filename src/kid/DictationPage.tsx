@@ -80,7 +80,7 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
       // Record session
       const session = {
         id: crypto.randomUUID(),
-        date: new Date().toISOString().split('T')[0],
+        date: new Date().toLocaleDateString('sv'),
         kind: 'dictation' as const,
         taskId: task.id,
         refId: wordList.id,

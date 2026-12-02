@@ -34,9 +34,7 @@ export default function RecitePage({ db, task, piece, onComplete }: RecitePagePr
     // Prime speech synthesis in click handler (iOS requirement)
     await speak('');
     setStarted(true);
-    // Speak the first sentence
-    const firstIdx = activeIndices[0];
-    await speak(piece.sentences[firstIdx]);
+    // useEffect will handle speaking the first sentence
   };
 
   const handleKnow = async () => {
@@ -88,7 +86,7 @@ export default function RecitePage({ db, task, piece, onComplete }: RecitePagePr
     // Record session
     const session = {
       id: crypto.randomUUID(),
-      date: new Date().toISOString().split('T')[0],
+      date: new Date().toLocaleDateString('sv'),
       kind: 'recite' as const,
       taskId: task.id,
       refId: piece.id,
