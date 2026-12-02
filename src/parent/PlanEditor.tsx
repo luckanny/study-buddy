@@ -564,21 +564,59 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
                     {task.title}
-                    {task.priority && task.priority !== 'normal' && (
-                      <span
-                        style={{
-                          marginLeft: '8px',
-                          padding: '2px 8px',
-                          fontSize: '12px',
-                          backgroundColor: task.priority === 'high' ? '#ff5252' : '#4caf50',
-                          color: 'white',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        {task.priority === 'high' ? '高优先级' : '低优先级'}
-                      </span>
-                    )}
                   </div>
+                  
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '5px', flexWrap: 'wrap' }}>
+                    {/* Priority badge */}
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        fontSize: '12px',
+                        backgroundColor: task.priority === 'high' ? '#ff5252' : task.priority === 'low' ? '#4caf50' : '#9e9e9e',
+                        color: 'white',
+                        borderRadius: '4px',
+                      }}
+                    >
+                      {task.priority === 'high' ? '高优先级' : task.priority === 'low' ? '低优先级' : '普通优先级'}
+                    </span>
+                    
+                    {/* Content source badge */}
+                    {task.refId && (() => {
+                      const piece = pieces.find(p => p.id === task.refId);
+                      const wordList = wordLists.find(w => w.id === task.refId);
+                      if (piece) {
+                        return (
+                          <span
+                            style={{
+                              padding: '2px 8px',
+                              fontSize: '12px',
+                              backgroundColor: '#9c27b0',
+                              color: 'white',
+                              borderRadius: '4px',
+                            }}
+                          >
+                            📖 课文：{piece.title}
+                          </span>
+                        );
+                      } else if (wordList) {
+                        return (
+                          <span
+                            style={{
+                              padding: '2px 8px',
+                              fontSize: '12px',
+                              backgroundColor: '#ff5722',
+                              color: 'white',
+                              borderRadius: '4px',
+                            }}
+                          >
+                            ✏️ 词表：{wordList.name}
+                          </span>
+                        );
+                      }
+                      return null;
+                    })()}
+                  </div>
+                  
                   {task.description && (
                     <div style={{ fontSize: '14px', color: '#666', marginBottom: '5px' }}>
                       {task.description}
