@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Task } from '../data/types';
+import { createFocusFlow } from './focusFlow';
+import { useSpeak } from '../speech/useSpeak';
+
+interface FocusTimerProps {
+  tasks: Task[];
+  onComplete: () => void;
+}
+
+/**
+ * Focus timer component with circular progress and fish placeholder.
+ * 
+ * Displays a 20-minute focus session followed by 3-minute rest.
+ * Uses setInterval to drive the state machine.
+ */
+export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
+  const { speak } = useSpeak();
+  const [state, setState] = useState<'focus' | 'rest' | 'done'>('focus');
+  const [remainingMs, setRemainingMs] = useState(20 * 60 * 1000);
+  const flowRef = useRef<ReturnType<typeof createFocusFlow> | null>(null);
+  const intervalRef = useRef<number | null>(null);
+  const onCompleteRef = useRef(onComplete);
+
+  // Keep onComplete ref current
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  // Initialize flow on mount
+  useEffect(() => {
+    const flow = createFocusFlow({
+      focusMin: 20,
+      restMin: 3,
+      tasks,
+      speak,
+    });
+    flowRef.current = flow;
+    flow.start();
+
+    // Start interval to drive tick
+    intervalRef.current = window.setInterval(() => {
+      flow.tick();
+      setState(flow.state);
+      setRemainingMs(flow.remainingMs());
+
+      if (flow.state === 'done') {
+        if (intervalRef.current) {
+          window.clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+        onCompleteRef.current();
+      }
+    }, 1000);
+
+    return () => {
+      if (intervalRef.current) {
+        window.clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [tasks, speak]);
+
+  // Format time as MM:SS
+  const formatTime = (ms: number): string => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  // Calculate progress percentage
+  const totalMs = state === 'focus' ? 20 * 60 * 1000 : 3 * 60 * 1000;
+  const progress = ((totalMs - remainingMs) / totalMs) * 100;
+
+  // Circular progress styles
+  const circleSize = 200;
+  const strokeWidth = 10;
+  const radius = (circleSize - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (progress / 100) * circumference;
+
+  const currentTask = flowRef.current?.currentTask();
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem',
+        minHeight: '400px',
+      }}
+    >
+      {/* Circular progress */}
+      <svg
+        width={circleSize}
+        height={circleSize}
+        style={{
+          transform: 'rotate(-90deg)',
+          marginBottom: '1rem',
+        }}
+      >
+        {/* Background circle */}
+        <circle
+          cx={circleSize / 2}
+          cy={circleSize / 2}
+          r={radius}
+          stroke="#e0e0e0"
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        {/* Progress circle */}
+        <circle
+          cx={circleSize / 2}
+          cy={circleSize / 2}
+          r={radius}
+          stroke={state === 'focus' ? '#4CAF50' : '#2196F3'}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+        />
+      </svg>
+
+      {/* Fish placeholder during focus */}
+      {state === 'focus' && (
+        <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🐟</div>
+      )}
+
+      {/* State label */}
+      <div
+        style={{
+          fontSize: '1.5rem',
+          fontWeight: 'bold',
+          marginBottom: '0.5rem',
+          color: state === 'focus' ? '#4CAF50' : '#2196F3',
+        }}
+      >
+        {state === 'focus' && '专注'}
+        {state === 'rest' && '休息'}
+        {state === 'done' && '完成'}
+      </div>
+
+      {/* Time remaining */}
+      {state !== 'done' && (
+        <div style={{ fontSize: '2rem', fontFamily: 'monospace' }}>
+          {formatTime(remainingMs)}
+        </div>
+      )}
+
+      {/* Current task title */}
+      {currentTask && state !== 'done' && (
+        <div style={{ fontSize: '1.2rem', marginTop: '1rem', color: '#666' }}>
+          {currentTask.title}
+        </div>
+      )}
+    </div>
+  );
+}
