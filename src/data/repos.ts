@@ -72,12 +72,23 @@ export async function upsertWordList(db: StudyBuddyDB, wordList: WordList): Prom
 }
 
 /**
+ * Generate a unique ID (works in non-secure contexts).
+ */
+function generateId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  // Fallback for non-secure contexts
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+/**
  * Add a new piece.
  */
 export async function addPiece(db: StudyBuddyDB, piece: Omit<Piece, 'id' | 'updatedAt' | 'deleted'>): Promise<void> {
   const now = new Date().toISOString();
   const fullPiece: Piece = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     ...piece,
     updatedAt: now,
     deleted: false,
@@ -113,7 +124,7 @@ export async function deletePiece(db: StudyBuddyDB, id: string): Promise<void> {
 export async function addWordList(db: StudyBuddyDB, wordList: Omit<WordList, 'id' | 'updatedAt' | 'deleted'>): Promise<void> {
   const now = new Date().toISOString();
   const fullWordList: WordList = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     ...wordList,
     updatedAt: now,
     deleted: false,
