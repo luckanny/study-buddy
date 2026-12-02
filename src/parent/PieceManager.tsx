@@ -13,7 +13,8 @@ export function PieceManager({ db }: PieceManagerProps) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingPiece, setEditingPiece] = useState<Piece | null>(null);
   const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const [description, setDescription] = useState('');
+  const [sentences, setSentences] = useState('');
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -31,19 +32,28 @@ export function PieceManager({ db }: PieceManagerProps) {
       return;
     }
 
-    if (!content.trim()) {
+    if (!sentences.trim()) {
       speak('请输入课文内容');
       return;
     }
 
+    const sentencesArray = sentences.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+    if (sentencesArray.length === 0) {
+      speak('请输入至少一句课文');
+      return;
+    }
+
     await addPiece(db, {
+      kind: 'text',
       title: title.trim(),
-      content: content.trim(),
+      description: description.trim(),
+      sentences: sentencesArray,
     });
 
     speak('课文已添加');
     setTitle('');
-    setContent('');
+    setDescription('');
+    setSentences('');
     setShowAddForm(false);
     await loadPieces();
   }
@@ -56,19 +66,28 @@ export function PieceManager({ db }: PieceManagerProps) {
       return;
     }
 
-    if (!content.trim()) {
+    if (!sentences.trim()) {
       speak('请输入课文内容');
       return;
     }
 
+    const sentencesArray = sentences.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+    if (sentencesArray.length === 0) {
+      speak('请输入至少一句课文');
+      return;
+    }
+
     await updatePiece(db, editingPiece.id, {
+      kind: editingPiece.kind,
       title: title.trim(),
-      content: content.trim(),
+      description: description.trim(),
+      sentences: sentencesArray,
     });
 
     speak('课文已更新');
     setTitle('');
-    setContent('');
+    setDescription('');
+    setSentences('');
     setEditingPiece(null);
     await loadPieces();
   }
@@ -82,14 +101,16 @@ export function PieceManager({ db }: PieceManagerProps) {
   function startEdit(piece: Piece) {
     setEditingPiece(piece);
     setTitle(piece.title);
-    setContent(piece.content);
+    setDescription(piece.description);
+    setSentences(piece.sentences.join('\n'));
     setShowAddForm(false);
   }
 
   function cancelEdit() {
     setEditingPiece(null);
     setTitle('');
-    setContent('');
+    setDescription('');
+    setSentences('');
   }
 
   return (
@@ -150,14 +171,34 @@ export function PieceManager({ db }: PieceManagerProps) {
           </div>
 
           <div style={{ marginBottom: '15px' }}>
-            <label htmlFor="piece-content" style={{ display: 'block', marginBottom: '8px' }}>
-              课文内容
+            <label htmlFor="piece-description" style={{ display: 'block', marginBottom: '8px' }}>
+              描述（可选）
+            </label>
+            <input
+              id="piece-description"
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="例如：李白古诗，一年级上册"
+              style={{
+                width: '100%',
+                padding: '8px',
+                fontSize: '16px',
+                border: '1px solid #ccc',
+                borderRadius: '4px',
+              }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label htmlFor="piece-sentences" style={{ display: 'block', marginBottom: '8px' }}>
+              课文句子（每行一句）
             </label>
             <textarea
-              id="piece-content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="床前明月光，疑是地上霜。&#10;举头望明月，低头思故乡。"
+              id="piece-sentences"
+              value={sentences}
+              onChange={(e) => setSentences(e.target.value)}
+              placeholder={"床前明月光，疑是地上霜。\n举头望明月，低头思故乡。"}
               style={{
                 width: '100%',
                 minHeight: '200px',
@@ -247,10 +288,15 @@ export function PieceManager({ db }: PieceManagerProps) {
                     <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
                       {piece.title}
                     </div>
+                    {piece.description && (
+                      <div style={{ fontSize: '14px', color: '#888', marginBottom: '5px' }}>
+                        {piece.description}
+                      </div>
+                    )}
                     <div style={{ fontSize: '14px', color: '#666', whiteSpace: 'pre-wrap' }}>
-                      {piece.content.length > 100 
-                        ? piece.content.substring(0, 100) + '...'
-                        : piece.content}
+                      {piece.sentences.join('').length > 100 
+                        ? piece.sentences.join('').substring(0, 100) + '...'
+                        : piece.sentences.join('')}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '8px' }}>
