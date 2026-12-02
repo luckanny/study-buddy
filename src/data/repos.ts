@@ -72,6 +72,78 @@ export async function upsertWordList(db: StudyBuddyDB, wordList: WordList): Prom
 }
 
 /**
+ * Add a new piece.
+ */
+export async function addPiece(db: StudyBuddyDB, piece: Omit<Piece, 'id' | 'updatedAt' | 'deleted'>): Promise<void> {
+  const now = new Date().toISOString();
+  const fullPiece: Piece = {
+    id: crypto.randomUUID(),
+    ...piece,
+    updatedAt: now,
+    deleted: false,
+  };
+  await db.pieces.add(fullPiece);
+}
+
+/**
+ * Update an existing piece.
+ */
+export async function updatePiece(db: StudyBuddyDB, id: string, updates: Partial<Omit<Piece, 'id' | 'updatedAt' | 'deleted'>>): Promise<void> {
+  const now = new Date().toISOString();
+  await db.pieces.update(id, {
+    ...updates,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Soft delete a piece.
+ */
+export async function deletePiece(db: StudyBuddyDB, id: string): Promise<void> {
+  const now = new Date().toISOString();
+  await db.pieces.update(id, {
+    deleted: true,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Add a new word list.
+ */
+export async function addWordList(db: StudyBuddyDB, wordList: Omit<WordList, 'id' | 'updatedAt' | 'deleted'>): Promise<void> {
+  const now = new Date().toISOString();
+  const fullWordList: WordList = {
+    id: crypto.randomUUID(),
+    ...wordList,
+    updatedAt: now,
+    deleted: false,
+  };
+  await db.wordLists.add(fullWordList);
+}
+
+/**
+ * Update an existing word list.
+ */
+export async function updateWordList(db: StudyBuddyDB, id: string, updates: Partial<Omit<WordList, 'id' | 'updatedAt' | 'deleted'>>): Promise<void> {
+  const now = new Date().toISOString();
+  await db.wordLists.update(id, {
+    ...updates,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Soft delete a word list.
+ */
+export async function deleteWordList(db: StudyBuddyDB, id: string): Promise<void> {
+  const now = new Date().toISOString();
+  await db.wordLists.update(id, {
+    deleted: true,
+    updatedAt: now,
+  });
+}
+
+/**
  * Mark a sentence's mastery level. Creates or updates the SentenceStatus.
  */
 export async function markSentence(

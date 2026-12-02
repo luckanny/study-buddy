@@ -5,6 +5,8 @@ import { useSpeak } from '../speech/useSpeak';
 
 interface FocusTimerProps {
   tasks: Task[];
+  focusMin?: number;
+  restMin?: number;
   onComplete: () => void;
   onTaskDone?: (taskId: string) => void;
 }
@@ -19,10 +21,10 @@ interface FocusTimerProps {
  * The component shows a start button that, when clicked, primes the speech
  * synthesis before starting the timer.
  */
-export function FocusTimer({ tasks, onComplete, onTaskDone }: FocusTimerProps) {
+export function FocusTimer({ tasks, focusMin = 20, restMin = 3, onComplete, onTaskDone }: FocusTimerProps) {
   const { speak } = useSpeak();
   const [state, setState] = useState<'focus' | 'rest' | 'done' | 'idle'>('idle');
-  const [remainingMs, setRemainingMs] = useState(20 * 60 * 1000);
+  const [remainingMs, setRemainingMs] = useState(focusMin * 60 * 1000);
   const [totalFocusMs, setTotalFocusMs] = useState(0);
   const flowRef = useRef<ReturnType<typeof createFocusFlow> | null>(null);
   const intervalRef = useRef<number | null>(null);
@@ -42,8 +44,8 @@ export function FocusTimer({ tasks, onComplete, onTaskDone }: FocusTimerProps) {
     
     // Create flow
     const flow = createFocusFlow({
-      focusMin: 20,
-      restMin: 3,
+      focusMin,
+      restMin,
       tasks,
       speak,
       onTaskDone: (taskId) => {
@@ -109,7 +111,7 @@ export function FocusTimer({ tasks, onComplete, onTaskDone }: FocusTimerProps) {
   };
 
   // Calculate progress percentage
-  const totalMs = state === 'focus' ? 20 * 60 * 1000 : 3 * 60 * 1000;
+  const totalMs = state === 'focus' ? focusMin * 60 * 1000 : restMin * 60 * 1000;
   const progress = ((totalMs - remainingMs) / totalMs) * 100;
 
   // Circular progress styles

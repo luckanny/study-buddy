@@ -17,6 +17,8 @@ export default function PlanPage({ db, today }: PlanPageProps) {
   const [stars, setStars] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [focusTasks, setFocusTasks] = useState<Task[]>([]);
+  const [focusMin, setFocusMin] = useState(20);
+  const [restMin, setRestMin] = useState(3);
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -33,6 +35,12 @@ export default function PlanPage({ db, today }: PlanPageProps) {
       if (starsValue) {
         setStars(parseInt(starsValue, 10));
       }
+
+      // Load focus/rest settings
+      const focusValue = await getMeta(db, 'focusMin');
+      const restValue = await getMeta(db, 'restMin');
+      if (focusValue) setFocusMin(parseInt(focusValue, 10));
+      if (restValue) setRestMin(parseInt(restValue, 10));
     }
     init();
   }, [db, today]);
@@ -106,6 +114,8 @@ export default function PlanPage({ db, today }: PlanPageProps) {
     return (
       <FocusTimer
         tasks={focusTasks}
+        focusMin={focusMin}
+        restMin={restMin}
         onComplete={handleFocusComplete}
         onTaskDone={handleTaskDone}
       />
