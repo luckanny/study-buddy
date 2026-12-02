@@ -16,6 +16,7 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
   const [started, setStarted] = useState(false);
   const [flow, setFlow] = useState(() => createDictationFlow(wordList));
   const [isGrading, setIsGrading] = useState(false);
+  const [hasGraded, setHasGraded] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [summary, setSummary] = useState<{ wrong: string[] }>({ wrong: [] });
   const { speak } = useSpeak();
@@ -51,6 +52,9 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
       flow.grade(flow.currentWord, result);
       // Record to database
       await markWord(db, wordList.id, flow.currentWord, result);
+      // Add speech feedback
+      await speak(result === 'right' ? '对' : '错');
+      setHasGraded(true);
     }
   };
 
@@ -64,6 +68,7 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
       const result = flow.finish();
       setSummary(result);
       setShowSummary(true);
+      setHasGraded(false);
       
       // Speak summary
       if (result.wrong.length > 0) {
@@ -91,6 +96,7 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
       // Move to next word
       flow.next();
       setIsGrading(false);
+      setHasGraded(false);
       // Speak the next word
       if (flow.currentWord) {
         await speak(flow.currentWord);
@@ -98,7 +104,8 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
     }
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
+    await speak('完成');
     if (onComplete) {
       onComplete();
     }
@@ -276,14 +283,15 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
             <button
               onClick={handleNext}
               aria-label="下一个"
+              disabled={!hasGraded}
               style={{
                 fontSize: '1.5rem',
                 padding: '1rem 2rem',
-                backgroundColor: '#2196F3',
+                backgroundColor: hasGraded ? '#2196F3' : '#ccc',
                 color: 'white',
                 border: 'none',
                 borderRadius: '0.5rem',
-                cursor: 'pointer',
+                cursor: hasGraded ? 'pointer' : 'not-allowed',
               }}
             >
               下一个

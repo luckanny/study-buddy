@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import type { WordList } from '../data/types';
+import { useSpeak } from '../speech/useSpeak';
 
 interface WordListEditorProps {
   onSave: (wordList: Omit<WordList, 'id' | 'updatedAt' | 'deleted'>) => void;
@@ -9,6 +10,7 @@ interface WordListEditorProps {
 export function WordListEditor({ onSave, initialWordList }: WordListEditorProps) {
   const [words, setWords] = useState<string[]>(initialWordList?.words ?? []);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { speak } = useSpeak();
 
   const handleInput = () => {
     const el = textareaRef.current;
@@ -36,6 +38,11 @@ export function WordListEditor({ onSave, initialWordList }: WordListEditorProps)
       return;
     }
 
+    // Fire speech feedback without blocking (non-critical, may not be available in all environments)
+    speak('保存成功').catch(() => {
+      // Ignore speech synthesis errors
+    });
+    
     onSave({
       name: '未命名词表',
       words,
