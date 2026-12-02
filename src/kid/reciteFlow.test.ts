@@ -79,6 +79,25 @@ describe('reciteFlow', () => {
 
     // Next round should only include sticky sentences
     expect(result.stickyIdxs).toEqual([1, 3]);
+
+    // Create round 2 flow with only sticky indices
+    const round2Flow = createReciteFlow(piece, result.stickyIdxs);
+
+    // Round 2 should only track indices 1 and 3
+    expect(round2Flow.getStatus(0)).toBe('new'); // Not in active set
+    expect(round2Flow.getStatus(1)).toBe('new'); // In active set, starts as new
+    expect(round2Flow.getStatus(2)).toBe('new'); // Not in active set
+    expect(round2Flow.getStatus(3)).toBe('new'); // In active set, starts as new
+
+    // Mark both as known in round 2
+    round2Flow.know(1);
+    round2Flow.know(3);
+
+    const round2Result = round2Flow.finishRound();
+
+    // Round 2 should pass (all active sentences are known)
+    expect(round2Result.passed).toBe(true);
+    expect(round2Result.stickyIdxs).toEqual([]);
   });
 
   it('tracks_sentence_status_correctly', () => {

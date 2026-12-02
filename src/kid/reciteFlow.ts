@@ -17,12 +17,18 @@ export interface ReciteFlow {
  * Creates a recitation practice state machine.
  * Tracks which sentences are known/sticky.
  * Provides hints (first character) when stuck.
+ *
+ * @param piece - The piece to practice
+ * @param activeIndices - Optional subset of sentence indices to practice.
+ *   When provided, only these indices are iterated and checked for `passed`.
+ *   Used for round 2+ to focus only on sticky sentences from the previous round.
  */
-export function createReciteFlow(piece: Piece): ReciteFlow {
+export function createReciteFlow(piece: Piece, activeIndices?: number[]): ReciteFlow {
   const statusMap = new Map<number, SentenceLevel>();
+  const active = activeIndices ?? piece.sentences.map((_, i) => i);
 
-  // Initialize all sentences as 'new'
-  piece.sentences.forEach((_, idx) => {
+  // Initialize active sentences as 'new'
+  active.forEach(idx => {
     statusMap.set(idx, 'new');
   });
 
@@ -49,18 +55,15 @@ export function createReciteFlow(piece: Piece): ReciteFlow {
   function finishRound(): RoundResult {
     const stickyIdxs: number[] = [];
 
-    // Collect all sticky indices
-    statusMap.forEach((level, idx) => {
-      if (level === 'sticky') {
+    // Collect sticky indices within the active set
+    active.forEach(idx => {
+      if (statusMap.get(idx) === 'sticky') {
         stickyIdxs.push(idx);
       }
     });
 
-    // Passed only when all sentences are known (none are sticky or new)
-    const allKnown = piece.sentences.every((_, idx) => {
-      const status = statusMap.get(idx);
-      return status === 'known';
-    });
+    // Passed only when all active sentences are known
+    const allKnown = active.every(idx => statusMap.get(idx) === 'known');
 
     return {
       stickyIdxs: stickyIdxs.sort((a, b) => a - b),
