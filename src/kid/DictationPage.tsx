@@ -23,10 +23,13 @@ export default function DictationPage({ db, task, wordList, onComplete }: Dictat
 
   const handleStart = async () => {
     // Prime speech synthesis in click handler (iOS requirement)
-    await speak('');
+    // Use a short word instead of empty string to ensure proper initialization
+    if (wordList.words.length > 0) {
+      await speak(wordList.words[0]);
+    }
     setStarted(true);
     flow.begin();
-    // Speak the first word
+    // Speak the first word again (it will be queued after the first one)
     if (flow.currentWord) {
       await speak(flow.currentWord);
     }
