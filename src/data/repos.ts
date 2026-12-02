@@ -33,6 +33,7 @@ export async function addTask(
     doneAt: input.done ? now : undefined,
     updatedAt: now,
     deleted: false,
+    carriedFrom: input.carriedFrom,
   };
   await db.tasks.add(task);
   return task;

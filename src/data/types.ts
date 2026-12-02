@@ -12,6 +12,7 @@ export interface Task {
   doneAt?: string;            // ISO
   updatedAt: string;          // ISO，LWW 依据
   deleted: boolean;           // tombstone
+  carriedFrom?: string;       // date string of the original task date if carried over
 }
 
 export interface Piece {      // 背诵一篇：课文/古诗
