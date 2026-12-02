@@ -51,6 +51,13 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
       return;
     }
 
+    // Check for duplicate title
+    const duplicateTask = tasks.find(t => t.title === newTaskTitle.trim());
+    if (duplicateTask) {
+      speak('任务标题已存在，请使用不同的标题');
+      return;
+    }
+
     const maxOrder = tasks.reduce((max, t) => Math.max(max, t.order), 0);
     
     await addTask(db, {
@@ -76,6 +83,13 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
   async function handleUpdateTask(taskId: string) {
     if (!newTaskTitle.trim()) {
       speak('请输入任务标题');
+      return;
+    }
+
+    // Check for duplicate title (excluding current task)
+    const duplicateTask = tasks.find(t => t.title === newTaskTitle.trim() && t.id !== taskId);
+    if (duplicateTask) {
+      speak('任务标题已存在，请使用不同的标题');
       return;
     }
 
@@ -167,7 +181,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
   async function handleSavePiece(pieceData: Omit<Piece, 'id' | 'updatedAt' | 'deleted'>) {
     const now = new Date().toISOString();
     const piece: Piece = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       ...pieceData,
       updatedAt: now,
       deleted: false,
@@ -181,7 +195,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
   async function handleSaveWordList(wordListData: Omit<WordList, 'id' | 'updatedAt' | 'deleted'>) {
     const now = new Date().toISOString();
     const wordList: WordList = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       ...wordListData,
       updatedAt: now,
       deleted: false,
