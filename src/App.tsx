@@ -1,7 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { db } from './data/db';
-import { PinGate } from './parent/PinGate';
 import { ParentHome } from './parent/ParentHome';
 import PlanPage from './kid/PlanPage';
 import RecitePage from './kid/RecitePage';
@@ -90,12 +89,6 @@ function DictationPageWrapper() {
 }
 
 function ParentRoute() {
-  const [authenticated, setAuthenticated] = useState(false);
-
-  if (!authenticated) {
-    return <PinGate db={db} onAuth={() => setAuthenticated(true)} />;
-  }
-
   return <ParentHome db={db} />;
 }
 

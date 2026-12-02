@@ -17,15 +17,15 @@ describe('App', () => {
     });
   });
 
-  it('renders_parent_login_placeholder', async () => {
+  it('renders_parent_home_directly', async () => {
     render(
       <MemoryRouter initialEntries={['/parent']}>
         <App />
       </MemoryRouter>
     );
-    // PinGate component shows "设置密码" or "输入密码" after loading
+    // ParentHome now renders directly without PIN gate
     await waitFor(() => {
-      expect(screen.getByText(/密码/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: '计划编辑' })).toBeInTheDocument();
     });
   });
 });
