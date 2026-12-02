@@ -22,7 +22,7 @@ export async function addTask(
 ): Promise<Task> {
   const now = new Date().toISOString();
   const task: Task = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     date: input.date,
     type: input.type,
     refId: input.refId,
