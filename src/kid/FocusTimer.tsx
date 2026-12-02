@@ -6,6 +6,7 @@ import { useSpeak } from '../speech/useSpeak';
 interface FocusTimerProps {
   tasks: Task[];
   onComplete: () => void;
+  onTaskDone?: (taskId: string) => void;
 }
 
 /**
@@ -18,18 +19,21 @@ interface FocusTimerProps {
  * The component shows a start button that, when clicked, primes the speech
  * synthesis before starting the timer.
  */
-export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
+export function FocusTimer({ tasks, onComplete, onTaskDone }: FocusTimerProps) {
   const { speak } = useSpeak();
   const [state, setState] = useState<'focus' | 'rest' | 'done' | 'idle'>('idle');
   const [remainingMs, setRemainingMs] = useState(20 * 60 * 1000);
+  const [totalFocusMs, setTotalFocusMs] = useState(0);
   const flowRef = useRef<ReturnType<typeof createFocusFlow> | null>(null);
   const intervalRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
+  const onTaskDoneRef = useRef(onTaskDone);
 
-  // Keep onComplete ref current
+  // Keep refs current
   useEffect(() => {
     onCompleteRef.current = onComplete;
-  }, [onComplete]);
+    onTaskDoneRef.current = onTaskDone;
+  }, [onComplete, onTaskDone]);
 
   // Handle start button click - primes speech synthesis (iOS requirement)
   const handleStart = async () => {
@@ -42,6 +46,11 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
       restMin: 3,
       tasks,
       speak,
+      onTaskDone: (taskId) => {
+        if (onTaskDoneRef.current) {
+          onTaskDoneRef.current(taskId);
+        }
+      },
     });
     flowRef.current = flow;
 
@@ -53,12 +62,14 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
     flow.start();
     setState('focus');
     setRemainingMs(flow.remainingMs());
+    setTotalFocusMs(flow.totalFocusMs());
 
     // Start interval to drive tick
     intervalRef.current = window.setInterval(() => {
       flow.tick();
       setState(flow.state);
       setRemainingMs(flow.remainingMs());
+      setTotalFocusMs(flow.totalFocusMs());
 
       if (flow.state === 'done') {
         if (intervalRef.current) {
@@ -86,6 +97,15 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  // Handle mark task done
+  const handleMarkDone = () => {
+    const currentTask = flowRef.current?.currentTask();
+    if (currentTask && flowRef.current) {
+      flowRef.current.markTaskDone(currentTask.id);
+      speak('太棒了！任务完成！');
+    }
   };
 
   // Calculate progress percentage
@@ -207,6 +227,33 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
       {currentTask && state !== 'done' && (
         <div style={{ fontSize: '1.2rem', marginTop: '1rem', color: '#666' }}>
           {currentTask.title}
+        </div>
+      )}
+
+      {/* Mark task done button */}
+      {currentTask && state === 'focus' && (
+        <button
+          onClick={handleMarkDone}
+          aria-label="完成此任务"
+          style={{
+            fontSize: '1.2rem',
+            padding: '0.75rem 1.5rem',
+            marginTop: '1rem',
+            backgroundColor: '#4CAF50',
+            color: 'white',
+            border: 'none',
+            borderRadius: '0.5rem',
+            cursor: 'pointer',
+          }}
+        >
+          完成此任务
+        </button>
+      )}
+
+      {/* Total focus time */}
+      {state !== 'done' && (
+        <div style={{ fontSize: '1rem', marginTop: '1rem', color: '#666' }}>
+          累计专注：{formatTime(totalFocusMs)}
         </div>
       )}
     </div>

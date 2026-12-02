@@ -5,9 +5,10 @@ import { splitSentences } from '../data/splitSentences';
 interface PieceEditorProps {
   onSave: (piece: Omit<Piece, 'id' | 'updatedAt' | 'deleted'>) => void;
   initialPiece?: Piece;
+  existingTitles?: string[];
 }
 
-export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
+export function PieceEditor({ onSave, initialPiece, existingTitles = [] }: PieceEditorProps) {
   const [title, setTitle] = useState(initialPiece?.title ?? '');
   const [description, setDescription] = useState(initialPiece?.description ?? '');
   const [rawText, setRawText] = useState('');
@@ -16,6 +17,7 @@ export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
   );
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [editValue, setEditValue] = useState('');
+  const [duplicateError, setDuplicateError] = useState('');
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const text = e.target.value;
@@ -73,9 +75,16 @@ export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
       return;
     }
 
+    // Check for duplicate title
+    const trimmedTitle = title.trim() || '未命名片段';
+    if (existingTitles.includes(trimmedTitle)) {
+      setDuplicateError('已存在相同标题的课文');
+      return;
+    }
+
     onSave({
       kind: 'text',
-      title: title.trim() || '未命名片段',
+      title: trimmedTitle,
       description: description.trim(),
       sentences,
     });
@@ -93,16 +102,24 @@ export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
           id="piece-title"
           type="text"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setDuplicateError('');
+          }}
           placeholder="例如：静夜思"
           style={{
             width: '100%',
             padding: '0.75rem',
             fontSize: '1rem',
-            border: '1px solid #ccc',
+            border: duplicateError ? '1px solid #f44336' : '1px solid #ccc',
             borderRadius: '0.5rem',
           }}
         />
+        {duplicateError && (
+          <div style={{ color: '#f44336', marginTop: '0.5rem', fontSize: '0.9rem' }}>
+            {duplicateError}
+          </div>
+        )}
       </div>
 
       <div style={{ marginBottom: '1.5rem' }}>

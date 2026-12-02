@@ -5,12 +5,14 @@ import { useSpeak } from '../speech/useSpeak';
 interface WordListEditorProps {
   onSave: (wordList: Omit<WordList, 'id' | 'updatedAt' | 'deleted'>) => void;
   initialWordList?: WordList;
+  existingNames?: string[];
 }
 
-export function WordListEditor({ onSave, initialWordList }: WordListEditorProps) {
+export function WordListEditor({ onSave, initialWordList, existingNames = [] }: WordListEditorProps) {
   const [words, setWords] = useState<string[]>(initialWordList?.words ?? []);
   const [name, setName] = useState<string>(initialWordList?.name ?? '');
   const [description, setDescription] = useState<string>(initialWordList?.description ?? '');
+  const [duplicateError, setDuplicateError] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { speak } = useSpeak();
 
@@ -40,13 +42,20 @@ export function WordListEditor({ onSave, initialWordList }: WordListEditorProps)
       return;
     }
 
+    // Check for duplicate name
+    const trimmedName = name.trim() || '未命名词表';
+    if (existingNames.includes(trimmedName)) {
+      setDuplicateError('已存在相同名称的词表');
+      return;
+    }
+
     // Fire speech feedback without blocking (non-critical, may not be available in all environments)
     speak('保存成功').catch(() => {
       // Ignore speech synthesis errors
     });
     
     onSave({
-      name: name.trim() || '未命名词表',
+      name: trimmedName,
       description: description.trim(),
       words,
     });

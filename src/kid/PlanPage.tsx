@@ -15,7 +15,8 @@ interface PlanPageProps {
 export default function PlanPage({ db, today }: PlanPageProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [stars, setStars] = useState(0);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [focusTasks, setFocusTasks] = useState<Task[]>([]);
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -60,17 +61,55 @@ export default function PlanPage({ db, today }: PlanPageProps) {
   const handleTaskClick = async (task: Task) => {
     // Speak the task title when tapped
     await speak(task.title);
-    // Select task to show FocusTimer
-    setSelectedTask(task);
+    
+    // Get all undone tasks starting from this one, sorted by priority
+    const priorityOrder = { high: 0, normal: 1, low: 2 };
+    const undoneTasks = tasks
+      .filter(t => !t.done)
+      .sort((a, b) => {
+        const aPriority = priorityOrder[a.priority || 'normal'];
+        const bPriority = priorityOrder[b.priority || 'normal'];
+        if (aPriority !== bPriority) {
+          return aPriority - bPriority;
+        }
+        return a.order - b.order;
+      });
+    
+    // Find the clicked task in the sorted list and get all tasks from that point
+    const clickedIndex = undoneTasks.findIndex(t => t.id === task.id);
+    const tasksToFocus = clickedIndex >= 0 ? undoneTasks.slice(clickedIndex) : [task];
+    
+    setFocusTasks(tasksToFocus);
+    setFocusMode(true);
   };
 
-  const handleFocusComplete = () => {
-    setSelectedTask(null);
+  const handleFocusComplete = async () => {
+    // Reload tasks to reflect any completions
+    const todayTasks = await listTasksByDate(db, today);
+    setTasks(todayTasks);
+    setFocusMode(false);
+    setFocusTasks([]);
   };
 
-  // Show FocusTimer if a task is selected
-  if (selectedTask) {
-    return <FocusTimer tasks={[selectedTask]} onComplete={handleFocusComplete} />;
+  const handleTaskDone = async (taskId: string) => {
+    // Mark task as done
+    await completeTask(db, taskId);
+    
+    // Increment stars
+    const newStars = stars + 1;
+    setStars(newStars);
+    await setMeta(db, 'stars', newStars.toString());
+  };
+
+  // Show FocusTimer if in focus mode
+  if (focusMode && focusTasks.length > 0) {
+    return (
+      <FocusTimer
+        tasks={focusTasks}
+        onComplete={handleFocusComplete}
+        onTaskDone={handleTaskDone}
+      />
+    );
   }
 
   return (

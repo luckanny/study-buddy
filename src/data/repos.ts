@@ -232,3 +232,27 @@ export async function listPieces(db: StudyBuddyDB): Promise<Piece[]> {
 export async function listWordLists(db: StudyBuddyDB): Promise<WordList[]> {
   return db.wordLists.filter(w => !w.deleted).toArray();
 }
+
+/**
+ * Check if a piece with the same title already exists.
+ */
+export async function pieceExists(db: StudyBuddyDB, title: string): Promise<boolean> {
+  const existing = await db.pieces
+    .where('title')
+    .equals(title)
+    .filter(p => !p.deleted)
+    .first();
+  return !!existing;
+}
+
+/**
+ * Check if a word list with the same name already exists.
+ */
+export async function wordListExists(db: StudyBuddyDB, name: string): Promise<boolean> {
+  const existing = await db.wordLists
+    .where('name')
+    .equals(name)
+    .filter(w => !w.deleted)
+    .first();
+  return !!existing;
+}

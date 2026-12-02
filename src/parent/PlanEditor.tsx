@@ -225,7 +225,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
           >
             关闭
           </button>
-          <PieceEditor onSave={handleSavePiece} />
+          <PieceEditor onSave={handleSavePiece} existingTitles={pieces.map(p => p.title)} />
         </div>
       )}
 
@@ -258,7 +258,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
           >
             关闭
           </button>
-          <WordListEditor onSave={handleSaveWordList} />
+          <WordListEditor onSave={handleSaveWordList} existingNames={wordLists.map(w => w.name)} />
         </div>
       )}
 

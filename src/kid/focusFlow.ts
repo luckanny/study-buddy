@@ -17,6 +17,7 @@ export interface FocusFlowEvent {
 export interface FocusFlow {
   state: FocusState;
   remainingMs(): number;
+  totalFocusMs(): number;
   tick(): void;
   start(): void;
   currentTask(): Task | null;
@@ -47,6 +48,7 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
   let state: FocusState = 'focus';
   let currentTaskIndex = 0;
   let remainingMs = focusMin * 60 * 1000;
+  let totalFocusMs = 0;
   let started = false;
   let tasks = [...initialTasks];
 
@@ -66,6 +68,11 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
     if (!started || state === 'done') return;
 
     remainingMs -= 1000;
+    
+    // Track total focus time
+    if (state === 'focus') {
+      totalFocusMs += 1000;
+    }
 
     if (remainingMs <= 0) {
       if (state === 'focus') {
@@ -147,6 +154,7 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
       return state;
     },
     remainingMs: () => remainingMs,
+    totalFocusMs: () => totalFocusMs,
     tick,
     start,
     currentTask: getCurrentTask,
