@@ -26,6 +26,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
   const [newTaskType, setNewTaskType] = useState<TaskType>('recite');
   const [newTaskRefId, setNewTaskRefId] = useState<string>('');
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>('normal');
+  const [errorMessage, setErrorMessage] = useState('');
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
 
   async function handleAddTask() {
     if (!newTaskTitle.trim()) {
+      setErrorMessage('请输入任务标题');
       speak('请输入任务标题');
       return;
     }
@@ -54,9 +56,12 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
     // Check for duplicate title
     const duplicateTask = tasks.find(t => t.title === newTaskTitle.trim());
     if (duplicateTask) {
+      setErrorMessage('任务标题已存在，请使用不同的标题');
       speak('任务标题已存在，请使用不同的标题');
       return;
     }
+
+    setErrorMessage('');
 
     const maxOrder = tasks.reduce((max, t) => Math.max(max, t.order), 0);
     
@@ -82,6 +87,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
 
   async function handleUpdateTask(taskId: string) {
     if (!newTaskTitle.trim()) {
+      setErrorMessage('请输入任务标题');
       speak('请输入任务标题');
       return;
     }
@@ -89,9 +95,12 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
     // Check for duplicate title (excluding current task)
     const duplicateTask = tasks.find(t => t.title === newTaskTitle.trim() && t.id !== taskId);
     if (duplicateTask) {
+      setErrorMessage('任务标题已存在，请使用不同的标题');
       speak('任务标题已存在，请使用不同的标题');
       return;
     }
+
+    setErrorMessage('');
 
     await updateTask(db, taskId, {
       title: newTaskTitle.trim(),
@@ -120,6 +129,7 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
     setNewTaskTitle('');
     setNewTaskDescription('');
     setNewTaskPriority('normal');
+    setErrorMessage('');
   }
 
   async function handleCompleteTask(taskId: string) {
@@ -362,6 +372,20 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
             {editingTaskId ? '编辑任务' : '添加任务'}
           </h3>
 
+          {errorMessage && (
+            <div style={{
+              padding: '10px',
+              marginBottom: '15px',
+              backgroundColor: '#ffebee',
+              color: '#c62828',
+              border: '1px solid #ef5350',
+              borderRadius: '4px',
+              fontSize: '14px',
+            }}>
+              {errorMessage}
+            </div>
+          )}
+
           <div style={{ marginBottom: '15px' }}>
             <label htmlFor="task-title" style={{ display: 'block', marginBottom: '8px' }}>
               任务标题
@@ -370,13 +394,16 @@ export function PlanEditor({ db, initialDate }: PlanEditorProps) {
               id="task-title"
               type="text"
               value={newTaskTitle}
-              onChange={(e) => setNewTaskTitle(e.target.value)}
+              onChange={(e) => {
+                setNewTaskTitle(e.target.value);
+                setErrorMessage('');
+              }}
               placeholder="例如：静夜思"
               style={{
                 width: '100%',
                 padding: '8px',
                 fontSize: '16px',
-                border: '1px solid #ccc',
+                border: errorMessage ? '1px solid #ef5350' : '1px solid #ccc',
                 borderRadius: '4px',
               }}
             />
