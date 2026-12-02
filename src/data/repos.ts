@@ -1,0 +1,160 @@
+import type { StudyBuddyDB } from './db';
+import type { Task, Piece, WordList, Session, SentenceLevel } from './types';
+
+/**
+ * List tasks for a given date, excluding deleted tasks, sorted by order.
+ */
+export async function listTasksByDate(db: StudyBuddyDB, date: string): Promise<Task[]> {
+  const tasks = await db.tasks
+    .where('date')
+    .equals(date)
+    .filter(t => !t.deleted)
+    .sortBy('order');
+  return tasks;
+}
+
+/**
+ * Add a new task. Generates id, sets updatedAt, deleted=false, done defaults to false.
+ */
+export async function addTask(
+  db: StudyBuddyDB,
+  input: Omit<Task, 'id' | 'updatedAt' | 'deleted' | 'done'> & { done?: boolean }
+): Promise<Task> {
+  const now = new Date().toISOString();
+  const task: Task = {
+    id: crypto.randomUUID(),
+    date: input.date,
+    type: input.type,
+    refId: input.refId,
+    title: input.title,
+    order: input.order,
+    done: input.done ?? false,
+    isReview: input.isReview,
+    doneAt: input.done ? now : undefined,
+    updatedAt: now,
+    deleted: false,
+  };
+  await db.tasks.add(task);
+  return task;
+}
+
+/**
+ * Complete a task. Idempotent: if already done, does nothing.
+ */
+export async function completeTask(db: StudyBuddyDB, id: string): Promise<void> {
+  const task = await db.tasks.get(id);
+  if (!task) return;
+  if (task.done) return; // idempotent: already done, no-op
+
+  const now = new Date().toISOString();
+  await db.tasks.update(id, {
+    done: true,
+    doneAt: now,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Upsert a piece (create or update).
+ */
+export async function upsertPiece(db: StudyBuddyDB, piece: Piece): Promise<void> {
+  await db.pieces.put(piece);
+}
+
+/**
+ * Upsert a word list (create or update).
+ */
+export async function upsertWordList(db: StudyBuddyDB, wordList: WordList): Promise<void> {
+  await db.wordLists.put(wordList);
+}
+
+/**
+ * Mark a sentence's mastery level. Creates or updates the SentenceStatus.
+ */
+export async function markSentence(
+  db: StudyBuddyDB,
+  pieceId: string,
+  idx: number,
+  level: SentenceLevel
+): Promise<void> {
+  const id = `${pieceId}:${idx}`;
+  const now = new Date().toISOString();
+  const existing = await db.sentenceStatuses.get(id);
+
+  if (existing) {
+    await db.sentenceStatuses.update(id, {
+      level,
+      lastSeenAt: now,
+      updatedAt: now,
+    });
+  } else {
+    await db.sentenceStatuses.add({
+      id,
+      pieceId,
+      idx,
+      level,
+      lastSeenAt: now,
+      updatedAt: now,
+      deleted: false,
+    });
+  }
+}
+
+/**
+ * Mark a word's result. Increments wrongCount when result is 'wrong'.
+ */
+export async function markWord(
+  db: StudyBuddyDB,
+  listId: string,
+  word: string,
+  result: 'right' | 'wrong'
+): Promise<void> {
+  const id = `${listId}:${word}`;
+  const now = new Date().toISOString();
+  const existing = await db.wordStatuses.get(id);
+
+  if (existing) {
+    const updates: Record<string, unknown> = {
+      lastResult: result,
+      lastSeenAt: now,
+      updatedAt: now,
+    };
+    if (result === 'wrong') {
+      updates.wrongCount = existing.wrongCount + 1;
+    }
+    await db.wordStatuses.update(id, updates);
+  } else {
+    await db.wordStatuses.add({
+      id,
+      listId,
+      word,
+      lastResult: result,
+      wrongCount: result === 'wrong' ? 1 : 0,
+      lastSeenAt: now,
+      updatedAt: now,
+      deleted: false,
+    });
+  }
+}
+
+/**
+ * Record a session.
+ */
+export async function recordSession(db: StudyBuddyDB, session: Session): Promise<void> {
+  await db.sessions.put(session);
+}
+
+/**
+ * Set a meta key-value pair.
+ */
+export async function setMeta(db: StudyBuddyDB, key: string, value: string): Promise<void> {
+  await db.meta.put({ key, value });
+}
+
+/**
+ * Get a meta value by key. Returns undefined if not found.
+ */
+export async function getMeta(db: StudyBuddyDB, key: string): Promise<string | undefined> {
+  const entry = await db.meta.get(key);
+  return entry?.value;
+}
