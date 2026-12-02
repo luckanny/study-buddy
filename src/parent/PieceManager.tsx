@@ -15,6 +15,7 @@ export function PieceManager({ db }: PieceManagerProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [sentences, setSentences] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -28,21 +29,33 @@ export function PieceManager({ db }: PieceManagerProps) {
 
   async function handleAdd() {
     if (!title.trim()) {
+      setErrorMessage('请输入课文标题');
       speak('请输入课文标题');
       return;
     }
 
+    // Check for duplicate title
+    const duplicatePiece = pieces.find(p => p.title === title.trim());
+    if (duplicatePiece) {
+      setErrorMessage('课文标题已存在，请使用不同的标题');
+      speak('课文标题已存在，请使用不同的标题');
+      return;
+    }
+
     if (!sentences.trim()) {
+      setErrorMessage('请输入课文内容');
       speak('请输入课文内容');
       return;
     }
 
     const sentencesArray = sentences.split('\n').map(s => s.trim()).filter(s => s.length > 0);
     if (sentencesArray.length === 0) {
+      setErrorMessage('请输入至少一句课文');
       speak('请输入至少一句课文');
       return;
     }
 
+    setErrorMessage('');
     await addPiece(db, {
       kind: 'text',
       title: title.trim(),
@@ -62,21 +75,33 @@ export function PieceManager({ db }: PieceManagerProps) {
     if (!editingPiece) return;
 
     if (!title.trim()) {
+      setErrorMessage('请输入课文标题');
       speak('请输入课文标题');
       return;
     }
 
+    // Check for duplicate title (excluding current piece)
+    const duplicatePiece = pieces.find(p => p.title === title.trim() && p.id !== editingPiece.id);
+    if (duplicatePiece) {
+      setErrorMessage('课文标题已存在，请使用不同的标题');
+      speak('课文标题已存在，请使用不同的标题');
+      return;
+    }
+
     if (!sentences.trim()) {
+      setErrorMessage('请输入课文内容');
       speak('请输入课文内容');
       return;
     }
 
     const sentencesArray = sentences.split('\n').map(s => s.trim()).filter(s => s.length > 0);
     if (sentencesArray.length === 0) {
+      setErrorMessage('请输入至少一句课文');
       speak('请输入至少一句课文');
       return;
     }
 
+    setErrorMessage('');
     await updatePiece(db, editingPiece.id, {
       kind: editingPiece.kind,
       title: title.trim(),
@@ -104,6 +129,7 @@ export function PieceManager({ db }: PieceManagerProps) {
     setDescription(piece.description);
     setSentences(piece.sentences.join('\n'));
     setShowAddForm(false);
+    setErrorMessage('');
   }
 
   function cancelEdit() {
@@ -111,6 +137,7 @@ export function PieceManager({ db }: PieceManagerProps) {
     setTitle('');
     setDescription('');
     setSentences('');
+    setErrorMessage('');
   }
 
   return (
@@ -150,6 +177,20 @@ export function PieceManager({ db }: PieceManagerProps) {
             {editingPiece ? '编辑课文' : '添加课文'}
           </h3>
 
+          {errorMessage && (
+            <div style={{
+              padding: '10px',
+              marginBottom: '15px',
+              backgroundColor: '#ffebee',
+              color: '#c62828',
+              border: '1px solid #ef5350',
+              borderRadius: '4px',
+              fontSize: '14px',
+            }}>
+              {errorMessage}
+            </div>
+          )}
+
           <div style={{ marginBottom: '15px' }}>
             <label htmlFor="piece-title" style={{ display: 'block', marginBottom: '8px' }}>
               课文标题
@@ -158,13 +199,16 @@ export function PieceManager({ db }: PieceManagerProps) {
               id="piece-title"
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setErrorMessage('');
+              }}
               placeholder="例如：静夜思"
               style={{
                 width: '100%',
                 padding: '8px',
                 fontSize: '16px',
-                border: '1px solid #ccc',
+                border: errorMessage ? '1px solid #ef5350' : '1px solid #ccc',
                 borderRadius: '4px',
               }}
             />

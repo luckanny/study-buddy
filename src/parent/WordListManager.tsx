@@ -14,6 +14,7 @@ export function WordListManager({ db }: WordListManagerProps) {
   const [editingList, setEditingList] = useState<WordList | null>(null);
   const [name, setName] = useState('');
   const [words, setWords] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -27,16 +28,27 @@ export function WordListManager({ db }: WordListManagerProps) {
 
   async function handleAdd() {
     if (!name.trim()) {
+      setErrorMessage('请输入词表名称');
       speak('请输入词表名称');
+      return;
+    }
+
+    // Check for duplicate name
+    const duplicateList = wordLists.find(w => w.name === name.trim());
+    if (duplicateList) {
+      setErrorMessage('词表名称已存在，请使用不同的名称');
+      speak('词表名称已存在，请使用不同的名称');
       return;
     }
 
     const wordsArray = words.split('\n').map(w => w.trim()).filter(w => w.length > 0);
     if (wordsArray.length === 0) {
+      setErrorMessage('请输入至少一个词语');
       speak('请输入至少一个词语');
       return;
     }
 
+    setErrorMessage('');
     await addWordList(db, {
       name: name.trim(),
       words: wordsArray,
@@ -53,16 +65,27 @@ export function WordListManager({ db }: WordListManagerProps) {
     if (!editingList) return;
 
     if (!name.trim()) {
+      setErrorMessage('请输入词表名称');
       speak('请输入词表名称');
+      return;
+    }
+
+    // Check for duplicate name (excluding current list)
+    const duplicateList = wordLists.find(w => w.name === name.trim() && w.id !== editingList.id);
+    if (duplicateList) {
+      setErrorMessage('词表名称已存在，请使用不同的名称');
+      speak('词表名称已存在，请使用不同的名称');
       return;
     }
 
     const wordsArray = words.split('\n').map(w => w.trim()).filter(w => w.length > 0);
     if (wordsArray.length === 0) {
+      setErrorMessage('请输入至少一个词语');
       speak('请输入至少一个词语');
       return;
     }
 
+    setErrorMessage('');
     await updateWordList(db, editingList.id, {
       name: name.trim(),
       words: wordsArray,
@@ -86,12 +109,14 @@ export function WordListManager({ db }: WordListManagerProps) {
     setName(list.name);
     setWords(list.words.join('\n'));
     setShowAddForm(false);
+    setErrorMessage('');
   }
 
   function cancelEdit() {
     setEditingList(null);
     setName('');
     setWords('');
+    setErrorMessage('');
   }
 
   return (
@@ -104,6 +129,7 @@ export function WordListManager({ db }: WordListManagerProps) {
             speak('添加词表');
             setShowAddForm(!showAddForm);
             setEditingList(null);
+            setErrorMessage('');
           }}
           aria-label="添加词表"
           style={{
@@ -131,6 +157,20 @@ export function WordListManager({ db }: WordListManagerProps) {
             {editingList ? '编辑词表' : '添加词表'}
           </h3>
 
+          {errorMessage && (
+            <div style={{
+              padding: '10px',
+              marginBottom: '15px',
+              backgroundColor: '#ffebee',
+              color: '#c62828',
+              border: '1px solid #ef5350',
+              borderRadius: '4px',
+              fontSize: '14px',
+            }}>
+              {errorMessage}
+            </div>
+          )}
+
           <div style={{ marginBottom: '15px' }}>
             <label htmlFor="list-name" style={{ display: 'block', marginBottom: '8px' }}>
               词表名称
@@ -139,13 +179,16 @@ export function WordListManager({ db }: WordListManagerProps) {
               id="list-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setErrorMessage('');
+              }}
               placeholder="例如：第一单元"
               style={{
                 width: '100%',
                 padding: '8px',
                 fontSize: '16px',
-                border: '1px solid #ccc',
+                border: errorMessage ? '1px solid #ef5350' : '1px solid #ccc',
                 borderRadius: '4px',
               }}
             />
