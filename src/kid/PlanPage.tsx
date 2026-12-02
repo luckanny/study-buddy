@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import type { StudyBuddyDB } from '../data/db';
-import type { Task } from '../data/types';
-import { listTasksByDate, completeTask, setMeta, getMeta } from '../data/repos';
+import type { Task, Piece, WordList } from '../data/types';
+import { listTasksByDate, completeTask, setMeta, getMeta, listPieces, listWordLists } from '../data/repos';
 import { useSpeak } from '../speech/useSpeak';
 import { carryOverUndoneTasks } from './todayPlan';
 import TaskBlock from './TaskBlock';
 import { FocusTimer } from './FocusTimer';
+import RecitePage from './RecitePage';
+import DictationPage from './DictationPage';
 
 interface PlanPageProps {
   db: StudyBuddyDB;
@@ -19,6 +21,9 @@ export default function PlanPage({ db, today }: PlanPageProps) {
   const [focusTasks, setFocusTasks] = useState<Task[]>([]);
   const [focusMin, setFocusMin] = useState(20);
   const [restMin, setRestMin] = useState(3);
+  const [activeTask, setActiveTask] = useState<Task | null>(null);
+  const [activePiece, setActivePiece] = useState<Piece | null>(null);
+  const [activeWordList, setActiveWordList] = useState<WordList | null>(null);
   const { speak } = useSpeak();
 
   useEffect(() => {
@@ -70,6 +75,28 @@ export default function PlanPage({ db, today }: PlanPageProps) {
     // Speak the task title when tapped
     await speak(task.title);
     
+    // Navigate to the appropriate page based on task type
+    if (task.type === 'recite' && task.refId) {
+      // Load the piece
+      const pieces = await listPieces(db);
+      const piece = pieces.find(p => p.id === task.refId);
+      if (piece) {
+        setActiveTask(task);
+        setActivePiece(piece);
+        return;
+      }
+    } else if (task.type === 'dictation' && task.refId) {
+      // Load the word list
+      const wordLists = await listWordLists(db);
+      const wordList = wordLists.find(w => w.id === task.refId);
+      if (wordList) {
+        setActiveTask(task);
+        setActiveWordList(wordList);
+        return;
+      }
+    }
+    
+    // For custom tasks or tasks without refId, use focus timer
     // Get all undone tasks starting from this one, sorted by priority
     const priorityOrder = { high: 0, normal: 1, low: 2 };
     const undoneTasks = tasks
@@ -108,6 +135,52 @@ export default function PlanPage({ db, today }: PlanPageProps) {
     setStars(newStars);
     await setMeta(db, 'stars', newStars.toString());
   };
+
+  const handleReciteComplete = async () => {
+    if (activeTask) {
+      await handleTaskDone(activeTask.id);
+    }
+    setActiveTask(null);
+    setActivePiece(null);
+    // Reload tasks
+    const todayTasks = await listTasksByDate(db, today);
+    setTasks(todayTasks);
+  };
+
+  const handleDictationComplete = async () => {
+    if (activeTask) {
+      await handleTaskDone(activeTask.id);
+    }
+    setActiveTask(null);
+    setActiveWordList(null);
+    // Reload tasks
+    const todayTasks = await listTasksByDate(db, today);
+    setTasks(todayTasks);
+  };
+
+  // Show RecitePage if active
+  if (activeTask && activePiece) {
+    return (
+      <RecitePage
+        db={db}
+        task={activeTask}
+        piece={activePiece}
+        onComplete={handleReciteComplete}
+      />
+    );
+  }
+
+  // Show DictationPage if active
+  if (activeTask && activeWordList) {
+    return (
+      <DictationPage
+        db={db}
+        task={activeTask}
+        wordList={activeWordList}
+        onComplete={handleDictationComplete}
+      />
+    );
+  }
 
   // Show FocusTimer if in focus mode
   if (focusMode && focusTasks.length > 0) {
