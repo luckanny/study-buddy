@@ -26,6 +26,7 @@ export function FocusTimer({ tasks, focusMin = 20, restMin = 3, onComplete, onTa
   const [state, setState] = useState<'focus' | 'rest' | 'done' | 'idle'>('idle');
   const [remainingMs, setRemainingMs] = useState(focusMin * 60 * 1000);
   const [totalFocusMs, setTotalFocusMs] = useState(0);
+  const [currentTask, setCurrentTask] = useState<Task | null>(null);
   const flowRef = useRef<ReturnType<typeof createFocusFlow> | null>(null);
   const intervalRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
@@ -65,6 +66,7 @@ export function FocusTimer({ tasks, focusMin = 20, restMin = 3, onComplete, onTa
     setState('focus');
     setRemainingMs(flow.remainingMs());
     setTotalFocusMs(flow.totalFocusMs());
+    setCurrentTask(flow.currentTask());
 
     // Start interval to drive tick
     intervalRef.current = window.setInterval(() => {
@@ -72,6 +74,7 @@ export function FocusTimer({ tasks, focusMin = 20, restMin = 3, onComplete, onTa
       setState(flow.state);
       setRemainingMs(flow.remainingMs());
       setTotalFocusMs(flow.totalFocusMs());
+      setCurrentTask(flow.currentTask());
 
       if (flow.state === 'done') {
         if (intervalRef.current) {
@@ -120,8 +123,6 @@ export function FocusTimer({ tasks, focusMin = 20, restMin = 3, onComplete, onTa
   const radius = (circleSize - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-  const currentTask = flowRef.current?.currentTask();
 
   // Show start button in idle state
   if (state === 'idle') {
