@@ -76,7 +76,7 @@ export function FocusTimer({ tasks, onComplete, onTaskDone }: FocusTimerProps) {
           window.clearInterval(intervalRef.current);
           intervalRef.current = null;
         }
-        onCompleteRef.current();
+        // Don't auto-navigate, let user see the completion screen
       }
     }, 1000);
   };
@@ -255,6 +255,35 @@ export function FocusTimer({ tasks, onComplete, onTaskDone }: FocusTimerProps) {
         <div style={{ fontSize: '1rem', marginTop: '1rem', color: '#666' }}>
           累计专注：{formatTime(totalFocusMs)}
         </div>
+      )}
+
+      {/* Completion screen */}
+      {state === 'done' && (
+        <>
+          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎉</div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem', color: '#4CAF50' }}>
+            全部完成！
+          </div>
+          <div style={{ fontSize: '1.2rem', marginTop: '1rem', color: '#666' }}>
+            累计专注：{formatTime(totalFocusMs)}
+          </div>
+          <button
+            onClick={onCompleteRef.current}
+            aria-label="返回"
+            style={{
+              fontSize: '1.2rem',
+              padding: '0.75rem 1.5rem',
+              marginTop: '2rem',
+              backgroundColor: '#2196F3',
+              color: 'white',
+              border: 'none',
+              borderRadius: '0.5rem',
+              cursor: 'pointer',
+            }}
+          >
+            返回
+          </button>
+        </>
       )}
     </div>
   );

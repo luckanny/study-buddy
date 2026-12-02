@@ -179,15 +179,8 @@ describe('focusFlow', () => {
     flow.start();
     expect(flow.state).toBe('focus');
 
-    // Mark task as done externally
+    // Mark task as done - should immediately transition to rest
     flow.markTaskDone('task-1');
-
-    // After current cycle completes, should transition to done
-    // Fast forward through focus phase
-    const focusTicks = (20 * 60 * 1000) / 1000;
-    for (let i = 0; i < focusTicks; i++) {
-      flow.tick();
-    }
     expect(flow.state).toBe('rest');
 
     // Fast forward through rest phase
@@ -216,16 +209,12 @@ describe('focusFlow', () => {
     flow.start();
     expect(flow.currentTask()?.id).toBe('task-1');
 
-    // Mark first task as done
+    // Mark first task as done - should immediately transition to rest
     flow.markTaskDone('task-1');
+    expect(flow.state).toBe('rest');
 
-    // Fast forward through focus + rest
-    const focusTicks = (20 * 60 * 1000) / 1000;
+    // Fast forward through rest phase
     const restTicks = (3 * 60 * 1000) / 1000;
-
-    for (let i = 0; i < focusTicks; i++) {
-      flow.tick();
-    }
     for (let i = 0; i < restTicks; i++) {
       flow.tick();
     }

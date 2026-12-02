@@ -133,6 +133,13 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
     );
     tasks = updatedTasks;
     
+    // If the current task is marked done during focus, immediately transition to rest
+    if (taskIndex === currentTaskIndex && state === 'focus') {
+      speak('太棒了！任务完成！休息一下吧').catch(() => {});
+      state = 'rest';
+      remainingMs = restMin * 60 * 1000;
+    }
+    
     // Notify parent via callback
     if (onTaskDone) {
       onTaskDone(taskId);
