@@ -179,17 +179,8 @@ describe('focusFlow', () => {
     flow.start();
     expect(flow.state).toBe('focus');
 
-    // Mark task as done - should immediately transition to rest
+    // Mark task as done - should immediately transition to done (only one task)
     flow.markTaskDone('task-1');
-    expect(flow.state).toBe('rest');
-
-    // Fast forward through rest phase
-    const restTicks = (3 * 60 * 1000) / 1000;
-    for (let i = 0; i < restTicks; i++) {
-      flow.tick();
-    }
-
-    // Should be done since all tasks are complete
     expect(flow.state).toBe('done');
   });
 
@@ -209,17 +200,10 @@ describe('focusFlow', () => {
     flow.start();
     expect(flow.currentTask()?.id).toBe('task-1');
 
-    // Mark first task as done - should immediately transition to rest
+    // Mark first task as done - should immediately move to next task (skip rest)
     flow.markTaskDone('task-1');
-    expect(flow.state).toBe('rest');
-
-    // Fast forward through rest phase
-    const restTicks = (3 * 60 * 1000) / 1000;
-    for (let i = 0; i < restTicks; i++) {
-      flow.tick();
-    }
-
-    // Should now be on task-2
+    
+    // Should now be on task-2 in focus state
     expect(flow.state).toBe('focus');
     expect(flow.currentTask()?.id).toBe('task-2');
   });
@@ -249,8 +233,9 @@ describe('focusFlow', () => {
     const updatedTask = updatedTasks.find(t => t.id === 'task-1');
     expect(updatedTask?.done).toBe(true);
     
-    // The current task in flow should also reflect the change
-    expect(flow.currentTask()?.done).toBe(true);
+    // After marking done, flow moves to next task (or done if no more tasks)
+    // Since there's only one task, it should be in 'done' state
+    expect(flow.state).toBe('done');
   });
 
   it('markTaskDone_calls_onTaskDone_callback', () => {

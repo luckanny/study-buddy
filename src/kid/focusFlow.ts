@@ -133,11 +133,21 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
     );
     tasks = updatedTasks;
     
-    // If the current task is marked done during focus, immediately transition to rest
+    // If the current task is marked done during focus, move to next task immediately
     if (taskIndex === currentTaskIndex && state === 'focus') {
-      speak('太棒了！任务完成！休息一下吧').catch(() => {});
-      state = 'rest';
-      remainingMs = restMin * 60 * 1000;
+      currentTaskIndex++;
+      const nextTask = getCurrentTask();
+      
+      if (nextTask) {
+        // More tasks, start next focus session immediately
+        speak('太棒了！下一个任务').catch(() => {});
+        remainingMs = focusMin * 60 * 1000;
+      } else {
+        // All tasks done
+        speak('全部完成啦！').catch(() => {});
+        state = 'done';
+        remainingMs = 0;
+      }
     }
     
     // Notify parent via callback
