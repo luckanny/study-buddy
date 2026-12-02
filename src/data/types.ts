@@ -39,6 +39,7 @@ export interface SentenceStatus {
 export interface WordList {
   id: string;
   name: string;
+  description: string;
   words: string[];
   updatedAt: string;
   deleted: boolean;

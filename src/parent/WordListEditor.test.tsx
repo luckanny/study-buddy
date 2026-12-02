@@ -14,14 +14,14 @@ describe('WordListEditor', () => {
   it('renders_textarea_for_entering_words', () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     expect(textarea).toBeInTheDocument();
   });
 
   it('parses_words_separated_by_newlines', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果\n香蕉\n橙子');
 
     // Should show preview of parsed words
@@ -35,7 +35,7 @@ describe('WordListEditor', () => {
   it('parses_words_separated_by_commas', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果,香蕉,橙子');
 
     // Should show preview of parsed words
@@ -49,7 +49,7 @@ describe('WordListEditor', () => {
   it('handles_mixed_separators', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果,香蕉\n橙子,葡萄');
 
     // Should show all words
@@ -64,7 +64,7 @@ describe('WordListEditor', () => {
   it('trims_whitespace_from_words', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, ' 苹果 , 香蕉 , 橙子 ');
 
     // Should show trimmed words
@@ -78,7 +78,7 @@ describe('WordListEditor', () => {
   it('filters_empty_words', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果,,香蕉,\n,橙子');
 
     // Should show only non-empty words
@@ -91,7 +91,7 @@ describe('WordListEditor', () => {
   it('calls_onSave_with_word_list_data', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果\n香蕉\n橙子');
 
     await waitFor(() => {
@@ -121,7 +121,7 @@ describe('WordListEditor', () => {
   it('shows_word_count_in_preview', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果\n香蕉\n橙子');
 
     // Should show word count
@@ -157,7 +157,7 @@ describe('WordListEditor', () => {
   it('enables_save_button_when_words_exist', async () => {
     render(<WordListEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/输入词语/);
     await userEvent.type(textarea, '苹果');
 
     const saveButton = screen.getByRole('button', { name: /保存/i });

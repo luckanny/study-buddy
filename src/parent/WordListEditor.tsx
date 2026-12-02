@@ -9,6 +9,8 @@ interface WordListEditorProps {
 
 export function WordListEditor({ onSave, initialWordList }: WordListEditorProps) {
   const [words, setWords] = useState<string[]>(initialWordList?.words ?? []);
+  const [name, setName] = useState<string>(initialWordList?.name ?? '');
+  const [description, setDescription] = useState<string>(initialWordList?.description ?? '');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { speak } = useSpeak();
 
@@ -44,7 +46,8 @@ export function WordListEditor({ onSave, initialWordList }: WordListEditorProps)
     });
     
     onSave({
-      name: '未命名词表',
+      name: name.trim() || '未命名词表',
+      description: description.trim(),
       words,
     });
   };
@@ -53,6 +56,46 @@ export function WordListEditor({ onSave, initialWordList }: WordListEditorProps)
     <div style={{ padding: '2rem' }}>
       <h1>字词本编辑</h1>
       
+      <div style={{ marginBottom: '1.5rem' }}>
+        <label htmlFor="wordlist-name" style={{ display: 'block', marginBottom: '0.5rem' }}>
+          词表名称：
+        </label>
+        <input
+          id="wordlist-name"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="第一单元"
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            fontSize: '1rem',
+            border: '1px solid #ccc',
+            borderRadius: '0.5rem',
+          }}
+        />
+      </div>
+
+      <div style={{ marginBottom: '2rem' }}>
+        <label htmlFor="wordlist-description" style={{ display: 'block', marginBottom: '0.5rem' }}>
+          描述（可选）：
+        </label>
+        <input
+          id="wordlist-description"
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="例如：第一单元、期中复习"
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            fontSize: '1rem',
+            border: '1px solid #ccc',
+            borderRadius: '0.5rem',
+          }}
+        />
+      </div>
+
       <div style={{ marginBottom: '2rem' }}>
         <label htmlFor="word-input" style={{ display: 'block', marginBottom: '0.5rem' }}>
           输入词语（每行一个或用逗号分隔）：
