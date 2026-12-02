@@ -39,11 +39,12 @@ export default function PlanPage({ db, today }: PlanPageProps) {
     const task = tasks.find(t => t.id === taskId);
     if (!task || task.done) return;
 
+    // Speak encouragement synchronously to preserve iOS user gesture
+    // This must happen before any await to maintain the gesture chain
+    speak('太棒了！');
+
     // Complete the task
     await completeTask(db, taskId);
-
-    // Speak encouragement
-    await speak('太棒了！');
 
     // Increment stars
     const newStars = stars + 1;

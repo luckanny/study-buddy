@@ -35,6 +35,7 @@ export default function TaskBlock({ task, onDone, onClick }: TaskBlockProps) {
       onClick={handleBlockClick}
       role="button"
       tabIndex={0}
+      aria-label={task.title}
       style={{
         display: 'flex',
         flexDirection: 'column',
