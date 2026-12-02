@@ -27,7 +27,9 @@ export async function addTask(
     type: input.type,
     refId: input.refId,
     title: input.title,
+    description: input.description ?? '',
     order: input.order,
+    priority: input.priority ?? 'normal',
     done: input.done ?? false,
     isReview: input.isReview,
     doneAt: input.done ? now : undefined,
@@ -198,6 +200,21 @@ export async function updateTaskOrder(
   const now = new Date().toISOString();
   await db.tasks.update(id, {
     order,
+    updatedAt: now,
+  });
+}
+
+/**
+ * Update a task's fields.
+ */
+export async function updateTask(
+  db: StudyBuddyDB,
+  id: string,
+  updates: Partial<Pick<Task, 'title' | 'description' | 'priority' | 'order'>>
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db.tasks.update(id, {
+    ...updates,
     updatedAt: now,
   });
 }

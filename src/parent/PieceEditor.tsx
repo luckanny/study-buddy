@@ -8,6 +8,8 @@ interface PieceEditorProps {
 }
 
 export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
+  const [title, setTitle] = useState(initialPiece?.title ?? '');
+  const [description, setDescription] = useState(initialPiece?.description ?? '');
   const [rawText, setRawText] = useState('');
   const [sentences, setSentences] = useState<string[]>(
     initialPiece?.sentences ?? []
@@ -73,7 +75,8 @@ export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
 
     onSave({
       kind: 'text',
-      title: '未命名片段',
+      title: title.trim() || '未命名片段',
+      description: description.trim(),
       sentences,
     });
   };
@@ -82,6 +85,46 @@ export function PieceEditor({ onSave, initialPiece }: PieceEditorProps) {
     <div style={{ padding: '2rem' }}>
       <h1>课文录入</h1>
       
+      <div style={{ marginBottom: '1.5rem' }}>
+        <label htmlFor="piece-title" style={{ display: 'block', marginBottom: '0.5rem' }}>
+          课文标题：
+        </label>
+        <input
+          id="piece-title"
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="例如：静夜思"
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            fontSize: '1rem',
+            border: '1px solid #ccc',
+            borderRadius: '0.5rem',
+          }}
+        />
+      </div>
+
+      <div style={{ marginBottom: '1.5rem' }}>
+        <label htmlFor="piece-description" style={{ display: 'block', marginBottom: '0.5rem' }}>
+          描述（可选）：
+        </label>
+        <input
+          id="piece-description"
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="例如：第一单元、期中复习"
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            fontSize: '1rem',
+            border: '1px solid #ccc',
+            borderRadius: '0.5rem',
+          }}
+        />
+      </div>
+
       <div style={{ marginBottom: '2rem' }}>
         <label htmlFor="raw-text" style={{ display: 'block', marginBottom: '0.5rem' }}>
           粘贴课文内容：

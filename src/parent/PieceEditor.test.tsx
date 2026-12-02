@@ -14,14 +14,14 @@ describe('PieceEditor', () => {
   it('renders_textarea_for_pasting_text', () => {
     render(<PieceEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/粘贴课文内容/);
     expect(textarea).toBeInTheDocument();
   });
 
   it('shows_preview_of_split_sentences', async () => {
     render(<PieceEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/粘贴课文内容/);
     await userEvent.type(textarea, '床前明月光。疑是地上霜。');
 
     // Should show preview of split sentences
@@ -34,7 +34,7 @@ describe('PieceEditor', () => {
   it('allows_editing_individual_sentences', async () => {
     render(<PieceEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/粘贴课文内容/);
     await userEvent.type(textarea, '床前明月光。疑是地上霜。');
 
     await waitFor(() => {
@@ -58,7 +58,7 @@ describe('PieceEditor', () => {
   it('calls_onSave_with_piece_data', async () => {
     render(<PieceEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/粘贴课文内容/);
     await userEvent.type(textarea, '床前明月光。疑是地上霜。');
 
     await waitFor(() => {
@@ -88,7 +88,7 @@ describe('PieceEditor', () => {
   it('can_delete_a_sentence', async () => {
     render(<PieceEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/粘贴课文内容/);
     await userEvent.type(textarea, '床前明月光。疑是地上霜。举头望明月。');
 
     await waitFor(() => {
@@ -108,7 +108,7 @@ describe('PieceEditor', () => {
   it('can_add_a_new_sentence', async () => {
     render(<PieceEditor onSave={mockOnSave} />);
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByLabelText(/粘贴课文内容/);
     await userEvent.type(textarea, '床前明月光。');
 
     await waitFor(() => {
