@@ -13,10 +13,14 @@ interface FocusTimerProps {
  * 
  * Displays a 20-minute focus session followed by 3-minute rest.
  * Uses setInterval to drive the state machine.
+ * 
+ * iOS Safari requires speech synthesis to be initiated from a user gesture.
+ * The component shows a start button that, when clicked, primes the speech
+ * synthesis before starting the timer.
  */
 export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
   const { speak } = useSpeak();
-  const [state, setState] = useState<'focus' | 'rest' | 'done'>('focus');
+  const [state, setState] = useState<'focus' | 'rest' | 'done' | 'idle'>('idle');
   const [remainingMs, setRemainingMs] = useState(20 * 60 * 1000);
   const flowRef = useRef<ReturnType<typeof createFocusFlow> | null>(null);
   const intervalRef = useRef<number | null>(null);
@@ -27,8 +31,9 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
-  // Initialize flow on mount
-  useEffect(() => {
+  // Handle start button click - primes speech synthesis (iOS requirement)
+  const handleStart = async () => {
+    // Create flow
     const flow = createFocusFlow({
       focusMin: 20,
       restMin: 3,
@@ -36,7 +41,15 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
       speak,
     });
     flowRef.current = flow;
+
+    // Prime speech synthesis from user gesture (iOS requirement)
+    // This must happen in a click handler
+    await flow.primeSpeech();
+
+    // Start the timer
     flow.start();
+    setState('focus');
+    setRemainingMs(flow.remainingMs());
 
     // Start interval to drive tick
     intervalRef.current = window.setInterval(() => {
@@ -52,14 +65,17 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
         onCompleteRef.current();
       }
     }, 1000);
+  };
 
+  // Cleanup interval on unmount
+  useEffect(() => {
     return () => {
       if (intervalRef.current) {
         window.clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
     };
-  }, [tasks, speak]);
+  }, []);
 
   // Format time as MM:SS
   const formatTime = (ms: number): string => {
@@ -81,6 +97,38 @@ export function FocusTimer({ tasks, onComplete }: FocusTimerProps) {
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
   const currentTask = flowRef.current?.currentTask();
+
+  // Show start button in idle state
+  if (state === 'idle') {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2rem',
+          minHeight: '400px',
+        }}
+      >
+        <div style={{ fontSize: '4rem', marginBottom: '2rem' }}>🐟</div>
+        <button
+          onClick={handleStart}
+          style={{
+            fontSize: '1.5rem',
+            padding: '1rem 2rem',
+            backgroundColor: '#4CAF50',
+            color: 'white',
+            border: 'none',
+            borderRadius: '0.5rem',
+            cursor: 'pointer',
+          }}
+        >
+          开始专注
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div

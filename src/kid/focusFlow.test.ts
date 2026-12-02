@@ -234,4 +234,51 @@ describe('focusFlow', () => {
     expect(flow.state).toBe('focus');
     expect(flow.currentTask()?.id).toBe('task-2');
   });
+
+  it('markTaskDone_returns_immutable_update', () => {
+    const flow = createFocusFlow({
+      focusMin: 20,
+      restMin: 3,
+      tasks,
+      speak: speakMock,
+    });
+
+    flow.start();
+    
+    // Get original task reference
+    const originalTask = flow.currentTask();
+    expect(originalTask?.done).toBe(false);
+
+    // Mark task as done
+    const updatedTasks = flow.markTaskDone('task-1');
+
+    // Should return a new array (immutable update)
+    expect(Array.isArray(updatedTasks)).toBe(true);
+    expect(updatedTasks).not.toBe(tasks); // Different array reference
+    
+    // The returned task should have done: true
+    const updatedTask = updatedTasks.find(t => t.id === 'task-1');
+    expect(updatedTask?.done).toBe(true);
+    
+    // The current task in flow should also reflect the change
+    expect(flow.currentTask()?.done).toBe(true);
+  });
+
+  it('markTaskDone_calls_onTaskDone_callback', () => {
+    const onTaskDoneMock = vi.fn();
+    
+    const flow = createFocusFlow({
+      focusMin: 20,
+      restMin: 3,
+      tasks,
+      speak: speakMock,
+      onTaskDone: onTaskDoneMock,
+    });
+
+    flow.start();
+    flow.markTaskDone('task-1');
+
+    // Should have called the callback with the task ID
+    expect(onTaskDoneMock).toHaveBeenCalledWith('task-1');
+  });
 });

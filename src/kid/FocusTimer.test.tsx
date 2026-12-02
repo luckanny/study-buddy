@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { FocusTimer } from './FocusTimer';
 import type { Task } from '../data/types';
 
@@ -69,29 +69,43 @@ describe('FocusTimer', () => {
     vi.useRealTimers();
   });
 
-  it('renders focus state with time remaining', () => {
+  it('renders start button in idle state', () => {
     const tasks = [makeTask()];
     render(<FocusTimer tasks={tasks} onComplete={vi.fn()} />);
 
-    // Should show focus state
-    expect(screen.getByText(/专注/i)).toBeInTheDocument();
-    // Should show time remaining (20:00 format)
-    expect(screen.getByText('20:00')).toBeInTheDocument();
+    // Should show start button
+    expect(screen.getByText(/开始专注/i)).toBeInTheDocument();
+    // Should not show timer yet
+    expect(screen.queryByText('20:00')).not.toBeInTheDocument();
   });
 
-  it('renders fish placeholder during focus', () => {
+  it('starts timer and shows focus state after clicking start', async () => {
     const tasks = [makeTask()];
     render(<FocusTimer tasks={tasks} onComplete={vi.fn()} />);
 
-    // Should show fish emoji or placeholder
+    // Click start button and flush the speech synthesis setTimeout
+    await act(async () => {
+      fireEvent.click(screen.getByText(/开始专注/i));
+      // Advance just enough time for the speech synthesis to complete
+      await vi.advanceTimersByTimeAsync(10);
+    });
+
+    // Should show focus state (timer started)
+    expect(screen.getByText('20:00')).toBeInTheDocument();
     expect(screen.getByText('🐟')).toBeInTheDocument();
   });
 
-  it('transitions to rest state visually', () => {
+  it('transitions to rest state visually', async () => {
     const tasks = [makeTask()];
     render(<FocusTimer tasks={tasks} onComplete={vi.fn()} />);
 
-    // Fast forward through focus phase using act
+    // Click start button
+    await act(async () => {
+      fireEvent.click(screen.getByText(/开始专注/i));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+
+    // Fast forward through focus phase
     act(() => {
       vi.advanceTimersByTime(20 * 60 * 1000);
     });
@@ -101,18 +115,21 @@ describe('FocusTimer', () => {
     expect(screen.getByText('03:00')).toBeInTheDocument();
   });
 
-  it('calls onComplete when state becomes done', async () => {
-    const tasks = [makeTask({ done: true })];
-    const onComplete = vi.fn();
-    render(<FocusTimer tasks={tasks} onComplete={onComplete} />);
+  it('requires user gesture to start timer (iOS speech requirement)', async () => {
+    const tasks = [makeTask()];
+    render(<FocusTimer tasks={tasks} onComplete={vi.fn()} />);
 
-    // The flow state machine is tested in focusFlow.test.ts
-    // Here we just verify the component renders and can transition
-    expect(screen.getByText(/专注/i)).toBeInTheDocument();
-    expect(screen.getByText('20:00')).toBeInTheDocument();
+    // Timer should not start automatically - requires user click
+    expect(screen.queryByText('20:00')).not.toBeInTheDocument();
     
-    // Note: Testing the full timer cycle with intervals is complex in React tests
-    // The state machine logic is thoroughly tested in focusFlow.test.ts
-    // Component integration is verified by the rendering tests above
+    // Only after clicking the start button does the timer begin
+    // This ensures speech synthesis is unlocked via user gesture on iOS
+    await act(async () => {
+      fireEvent.click(screen.getByText(/开始专注/i));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    
+    // Now timer should be running
+    expect(screen.getByText('20:00')).toBeInTheDocument();
   });
 });

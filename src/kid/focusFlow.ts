@@ -7,6 +7,7 @@ export interface FocusFlowOptions {
   restMin?: number;
   tasks: Task[];
   speak: (text: string) => Promise<void>;
+  onTaskDone?: (taskId: string) => void;
 }
 
 export interface FocusFlowEvent {
@@ -20,7 +21,8 @@ export interface FocusFlow {
   start(): void;
   currentTask(): Task | null;
   dispatch(event: FocusFlowEvent): void;
-  markTaskDone(taskId: string): void;
+  markTaskDone(taskId: string): Task[];
+  primeSpeech(): Promise<void>;
 }
 
 /**
@@ -37,14 +39,16 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
   const {
     focusMin = 20,
     restMin = 3,
-    tasks,
+    tasks: initialTasks,
     speak,
+    onTaskDone,
   } = options;
 
   let state: FocusState = 'focus';
   let currentTaskIndex = 0;
   let remainingMs = focusMin * 60 * 1000;
   let started = false;
+  let tasks = [...initialTasks];
 
   function getCurrentTask(): Task | null {
     if (currentTaskIndex >= tasks.length) return null;
@@ -104,11 +108,30 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
     // No other events handled in focus or done states
   }
 
-  function markTaskDone(taskId: string): void {
-    const task = tasks.find(t => t.id === taskId);
-    if (task) {
-      task.done = true;
+  function markTaskDone(taskId: string): Task[] {
+    const taskIndex = tasks.findIndex(t => t.id === taskId);
+    if (taskIndex === -1) return tasks;
+    
+    // Immutable update: create new tasks array with updated task
+    const updatedTasks = tasks.map((t, i) => 
+      i === taskIndex ? { ...t, done: true } : t
+    );
+    tasks = updatedTasks;
+    
+    // Notify parent via callback
+    if (onTaskDone) {
+      onTaskDone(taskId);
     }
+    
+    return tasks;
+  }
+
+  // Prime speech synthesis from a user gesture (iOS requirement)
+  // Call this from a click handler before starting the timer
+  async function primeSpeech(): Promise<void> {
+    // Speak a silent or very short phrase to unlock speech synthesis
+    // This must be called from a user gesture handler
+    await speak('');
   }
 
   return {
@@ -121,5 +144,6 @@ export function createFocusFlow(options: FocusFlowOptions): FocusFlow {
     currentTask: getCurrentTask,
     dispatch,
     markTaskDone,
+    primeSpeech,
   };
 }
